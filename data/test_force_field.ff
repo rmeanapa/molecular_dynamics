@@ -1,0 +1,21 @@
+force_field 1
+units reduced
+cutoff 3.0
+mixing lorentz-berthelot
+
+# Two types exercise parsing and Lorentz-Berthelot pair mixing.
+atom_type A 1.0 1.2 0.9
+atom_type B 2.0 0.8 1.1
+
+# bond_type type1 type2 equilibrium force_constant
+bond_type A B 1.15 80.0
+
+# angle_type type1 type2 type3 equilibrium_degrees force_constant
+angle_type A B A 112.0 25.0
+
+# proper_type type1 type2 type3 type4 periodicity phase_degrees force_constant
+proper_type A B A B 2 30.0 1.5
+proper_type A B A B 3 180.0 0.4
+
+# Periodic improper terms use the same functional form.
+improper_type A B A B 1 0.0 2.0

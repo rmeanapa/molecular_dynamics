@@ -1,0 +1,9 @@
+# Native molecular_dynamics force field, version 1.
+# Values use one consistent unit system; this example uses reduced LJ units.
+force_field 1
+units reduced
+cutoff 2.5
+mixing lorentz-berthelot
+
+# atom_type  name  mass  epsilon  sigma
+atom_type Ar 1.0 1.0 1.0
