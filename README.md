@@ -29,9 +29,86 @@ also available as driver policies.
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
+./build/md_run data/argon.run
 ./build/molecular_dynamics data/argon.ff Ar
 ctest --test-dir build --output-on-failure
 ```
+
+`md_run` is the general-system executable. `molecular_dynamics` is the original
+self-contained Argon demonstration.
+
+## Running a general system
+
+Each system is described by coordinate, topology, force-field and run-configuration
+files. No Fortran source changes or recompilation are required between systems.
+Run a system with:
+
+```sh
+./build/md_run path/to/system.run
+```
+
+Paths inside the run configuration are resolved relative to the configuration
+file, so the input files can be kept together in one movable directory. The
+format is versioned, line-oriented and accepts blank lines and `#` comments:
+
+```text
+molecular_dynamics_run 1
+
+coordinates system.coordinates
+topology system.topology
+force_field system.ff
+
+ensemble langevin
+timestep 0.002
+steps 10000
+sample_every 100
+neighbor_skin 0.2
+
+velocity_initialization generate
+temperature 300.0
+velocity_seed 12345
+exact_temperature true
+
+minimization conjugate-gradient
+minimization_steps 1000
+force_tolerance 1.0e-5
+initial_step 0.01
+
+electrostatics pme
+pme_alpha 3.0
+pme_grid 32 32 32
+pme_backend cpu
+
+friction 1.0
+langevin_seed 67890
+
+trajectory system.trajectory
+checkpoint system.checkpoint
+end_run
+```
+
+The required keys are `coordinates`, `topology`, `force_field`, `timestep`, and
+`steps`. `sample_every` defaults to 100. `ensemble` is `nve`, `langevin`, `npt`,
+or `constrained` and defaults to `nve`.
+
+- `velocity_initialization` is `input` or `generate`. Generation requires
+  `temperature` and `velocity_seed`; `exact_temperature` defaults to false.
+- `minimization` is `none`, `steepest-descent` (`sd`), or
+  `conjugate-gradient` (`cg`). Its iteration, tolerance and initial-step keys
+  have defaults of 1000, `1.0e-6`, and `0.01`.
+- `electrostatics` is `direct` or `pme`. PME requires `pme_alpha` and three
+  `pme_grid` dimensions of at least four. `pme_backend` is `cpu` by default;
+  an MLX-enabled build also accepts `mlx`.
+- Langevin and NPT runs require `temperature`, positive `friction`, and
+  `langevin_seed`. NPT additionally accepts `target_pressure`,
+  `barostat_interval`, `maximum_log_volume_change`, and requires
+  `barostat_seed`.
+- Constrained runs accept `constraint_tolerance` and `constraint_iterations`.
+- `trajectory` and `checkpoint` are optional paths; use `none` or omit the key
+  to disable either output.
+
+The bundled `data/argon.run` is a complete NVE example. Configuration errors
+report the filename and line number before any simulation begins.
 
 ## Force-field format
 
@@ -138,7 +215,8 @@ minimum-image, shifted-force cutoff as Lennard-Jones. It is useful for testing
 and small demonstrations, but it does not reproduce long-range periodic
 electrostatics.
 
-`md_system%enable_pme(alpha, grid)` and `md_driver%enable_pme(alpha, grid)`
+`md_system%enable_pme(alpha, grid, backend)` and
+`md_driver%enable_pme(alpha, grid, backend)`
 replace direct Coulomb with periodic particle-mesh Ewald electrostatics. The
 existing force-field cutoff defines the real-space `erfc(alpha*r)/r` sum. The
 reciprocal calculation assigns charges to a triclinic fractional mesh with
@@ -149,7 +227,7 @@ systems, full reciprocal virial accounting, and corrections for exclusions and
 scaled 1–4 Coulomb pairs.
 
 ```fortran
-call driver%enable_pme(alpha=0.85_dp, grid=[16, 16, 16])
+call driver%enable_pme(alpha=0.85_dp, grid=[16, 16, 16], backend='cpu')
 ```
 
 Direct Coulomb remains the default and can be restored with `disable_pme()`.
@@ -161,6 +239,16 @@ the selected backend. The caller selects alpha and mesh dimensions, each of
 which must be at least four. Automatic error tuning remains future work.
 Checkpoints store dynamic state but not PME settings, so restart callers must
 enable PME again.
+
+An MLX-enabled build adds `backend='mlx'` and the run-file setting
+`pme_backend mlx`. The current accelerator path performs the forward transform,
+influence-function multiplication, and inverse transform as `complex64` MLX
+operations on the GPU. Charge assignment, force interpolation, and reciprocal
+energy and virial accumulation remain `real64` host operations. Fixed-cell
+influence data and single-precision conversion buffers persist across force
+evaluations; cell changes invalidate the influence cache. See
+[`docs/mlx_probe.md`](docs/mlx_probe.md) for the pinned dependency build,
+validation command, and present scope.
 
 The nonbonded kernel traverses a Verlet pair list extending to `cutoff + skin`.
 Periodic cells build the list in lexicographic atom-pair order, so identical
@@ -192,6 +280,31 @@ line transforms. Radix-2 meshes provide the fast path; mixed or non-power-of-two
 dimensions remain correct through the reference fallback. Small systems may be
 slower with many threads because parallel setup dominates, so production runs
 should benchmark an appropriate `OMP_NUM_THREADS` value.
+
+The reproducible CPU/PME benchmark matrix, current baseline, and profiler
+findings are documented in [benchmarks/README.md](benchmarks/README.md). Run it
+with `python3 benchmarks/run_benchmarks.py` after building `build-release`.
+
+## Optional MLX PME backend
+
+The CPU/OpenMP program does not require MLX. On Apple silicon, an explicit
+`MD_ENABLE_MLX=ON` build can link a separately built `mlx-fortran` package and
+enable `pme_backend mlx`. The companion probe checks transfers, FFT accuracy,
+CPU/GPU evaluation latency, memory use, handle teardown, and end-to-end PME
+agreement with the CPU backend.
+
+```sh
+cmake -S . -B build-mlx \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DMD_ENABLE_MLX=ON \
+    -Dmlxf_DIR="$PWD/build-deps/mlxf-install/lib/cmake/mlxf"
+cmake --build build-mlx -j
+MLX_ENABLE_TF32=0 OMP_NUM_THREADS=1 ./build-mlx/md_mlx_probe
+```
+
+The tested dependency revision and complete source-build instructions are in
+[docs/mlx_probe.md](docs/mlx_probe.md). The CPU backend remains available in an
+MLX build and remains the default.
 
 ## Periodic simulation cells
 

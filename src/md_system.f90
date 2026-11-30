@@ -472,10 +472,11 @@ contains
         skin = self%neighbors%skin()
     end subroutine md_system_neighbor_statistics
 
-    subroutine md_system_enable_pme(self, alpha, grid)
-        class(md_system), intent(inout) :: self
-        real(dp),         intent(in)    :: alpha
-        integer,          intent(in)    :: grid(3)
+    subroutine md_system_enable_pme(self, alpha, grid, backend)
+        class(md_system),                  intent(inout) :: self
+        real(dp),                          intent(in)    :: alpha
+        integer,                           intent(in)    :: grid(3)
+        character(len=*), optional,        intent(in)    :: backend
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (allocated(self%pme)) then
@@ -483,7 +484,11 @@ contains
             deallocate(self%pme)
         end if
         allocate(self%pme)
-        call self%pme%new(alpha, grid)
+        if (present(backend)) then
+            call self%pme%new(alpha, grid, backend)
+        else
+            call self%pme%new(alpha, grid)
+        end if
         call self%compute_forces()
     end subroutine md_system_enable_pme
 

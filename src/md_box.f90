@@ -10,7 +10,9 @@ module md_box_module
         real(dp) :: matrix(3, 3)             = 0.0_dp
         real(dp) :: inverse(3, 3)            = 0.0_dp
         real(dp) :: perpendicular_heights(3) = 0.0_dp
+        real(dp) :: orthorhombic_lengths(3)  = 0.0_dp
         real(dp) :: volume_value             = 0.0_dp
+        logical  :: is_orthorhombic           = .false.
         logical  :: is_constructed           = .false.
     contains
         procedure, private :: new_cubic     => box_new_cubic
@@ -47,7 +49,8 @@ contains
     subroutine box_new_triclinic(self, vectors)
         class(md_box), intent(inout) :: self
         real(dp),      intent(in)    :: vectors(3, 3)
-        real(dp)                     :: determinant, face_normal(3)
+        real(dp)                     :: determinant, face_normal(3), orthorhombic_matrix(3, 3)
+        real(dp)                     :: orthorhombic_tolerance
         integer                      :: i
 
         call self%kill()
@@ -58,6 +61,16 @@ contains
         self%matrix = vectors
         self%inverse = inverse_3x3(vectors, determinant)
         self%volume_value = determinant
+        orthorhombic_matrix = 0.0_dp
+        orthorhombic_matrix(1, 1) = vectors(1, 1)
+        orthorhombic_matrix(2, 2) = vectors(2, 2)
+        orthorhombic_matrix(3, 3) = vectors(3, 3)
+        orthorhombic_tolerance = 16.0_dp * epsilon(1.0_dp) * max(1.0_dp, maxval(abs(vectors)))
+        self%is_orthorhombic = maxval(abs(vectors - orthorhombic_matrix)) <= orthorhombic_tolerance .and. &
+            vectors(1, 1) > 0.0_dp .and. vectors(2, 2) > 0.0_dp .and. vectors(3, 3) > 0.0_dp
+        if (self%is_orthorhombic) then
+            self%orthorhombic_lengths = [vectors(1, 1), vectors(2, 2), vectors(3, 3)]
+        end if
         do i = 1, 3
             select case (i)
             case (1)
@@ -77,9 +90,20 @@ contains
         class(md_box), intent(in) :: self
         real(dp),      intent(in) :: displacement(3)
         real(dp)                  :: wrapped(3), fractional(3), candidate(3), distance2, best_distance2
-        integer                   :: nearest(3), offset(3), dx, dy, dz
+        integer                   :: nearest(3), offset(3), direction, dx, dy, dz
 
         call require_box(self)
+        if (self%is_orthorhombic) then
+            do direction = 1, 3
+                wrapped(direction) = displacement(direction) - self%orthorhombic_lengths(direction) * &
+                    anint(displacement(direction) / self%orthorhombic_lengths(direction))
+                if (abs(wrapped(direction) + 0.5_dp * self%orthorhombic_lengths(direction)) <= &
+                        spacing(0.5_dp * self%orthorhombic_lengths(direction))) then
+                    wrapped(direction) = -wrapped(direction)
+                end if
+            end do
+            return
+        end if
         fractional = matmul(self%inverse, displacement)
         nearest = nint(fractional)
         best_distance2 = huge(1.0_dp)
@@ -210,7 +234,9 @@ contains
         self%matrix = 0.0_dp
         self%inverse = 0.0_dp
         self%perpendicular_heights = 0.0_dp
+        self%orthorhombic_lengths = 0.0_dp
         self%volume_value = 0.0_dp
+        self%is_orthorhombic = .false.
         self%is_constructed = .false.
     end subroutine box_kill
 

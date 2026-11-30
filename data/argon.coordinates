@@ -1,0 +1,13 @@
+molecular_dynamics_coordinates 1
+atoms 4
+velocities T
+box
+8.0 0.0 0.0
+0.0 8.0 0.0
+0.0 0.0 8.0
+state
+1 2.0 2.0 2.0  0.10  0.00 0.00
+2 3.3 2.0 2.0 -0.10  0.00 0.00
+3 5.0 5.0 5.0  0.00  0.10 0.00
+4 6.3 5.0 5.0  0.00 -0.10 0.00
+end_coordinates

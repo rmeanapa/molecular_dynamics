@@ -442,13 +442,18 @@ contains
         time = self%current_time
     end subroutine md_driver_progress
 
-    subroutine md_driver_enable_pme(self, alpha, grid)
-        class(md_driver), intent(inout) :: self
-        real(dp),         intent(in)    :: alpha
-        integer,          intent(in)    :: grid(3)
+    subroutine md_driver_enable_pme(self, alpha, grid, backend)
+        class(md_driver),                  intent(inout) :: self
+        real(dp),                          intent(in)    :: alpha
+        integer,                           intent(in)    :: grid(3)
+        character(len=*), optional,        intent(in)    :: backend
 
         if (.not. self%is_constructed) error stop 'md_driver is not constructed'
-        call self%system%enable_pme(alpha, grid)
+        if (present(backend)) then
+            call self%system%enable_pme(alpha, grid, backend)
+        else
+            call self%system%enable_pme(alpha, grid)
+        end if
     end subroutine md_driver_enable_pme
 
     subroutine md_driver_disable_pme(self)

@@ -1,0 +1,19 @@
+molecular_dynamics_run 1
+
+# Input paths are relative to this configuration file.
+coordinates argon.coordinates
+topology argon.topology
+force_field argon.ff
+
+ensemble nve
+timestep 0.002
+steps 20
+sample_every 10
+
+velocity_initialization input
+minimization none
+electrostatics direct
+
+trajectory none
+checkpoint none
+end_run

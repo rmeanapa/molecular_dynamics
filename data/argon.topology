@@ -1,0 +1,17 @@
+molecular_dynamics_topology 1
+atoms 4
+scales14 0.5 0.8333333333333333
+atom_records
+1 Ar1 Ar 0.0 ARG 1 1
+2 Ar2 Ar 0.0 ARG 2 2
+3 Ar3 Ar 0.0 ARG 3 3
+4 Ar4 Ar 0.0 ARG 4 4
+bonds 0
+angles 0
+dihedrals 0
+impropers 0
+exclusions 0
+pairs14 0
+constraints 0
+rigid_waters 0
+end_topology

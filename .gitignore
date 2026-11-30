@@ -1,4 +1,6 @@
 /build/
 /build-*/
 *.mod
+*.pyc
+__pycache__/
 .DS_Store

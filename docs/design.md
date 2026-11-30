@@ -127,9 +127,10 @@ reaction field, or net-charge correction.
 ## Particle-mesh Ewald contract
 
 PME is an optional `md_system` electrostatics strategy. Direct shifted-force
-Coulomb remains the construction default; `enable_pme(alpha, grid)` switches a
-constructed system and immediately recomputes its forces. The driver exposes
-the same operation plus `disable_pme` and `pme_parameters`.
+Coulomb remains the construction default; `enable_pme(alpha, grid, backend)`
+switches a constructed system and immediately recomputes its forces. The
+backend defaults to `cpu`. The driver exposes the same operation plus
+`disable_pme` and `pme_parameters`.
 
 For Ewald coefficient `alpha`, PME replaces the direct real-space term by
 
@@ -175,6 +176,18 @@ reference fallback preserves arbitrary grid support and supplies a direct
 validation oracle. Alpha and mesh selection remain explicit; automatic
 accuracy tuning is deferred. Checkpoint version 1 does not persist PME
 settings, so restart orchestration must re-enable the strategy.
+
+When built with `MD_ENABLE_MLX=ON`, the `mlx` backend owns the reciprocal mesh
+transform boundary. Cloud-in-cell charge assignment remains a double-precision
+host domain operation. The charge and influence meshes cross the backend
+boundary as `complex64`; MLX performs the forward transform, influence
+multiplication and inverse transform on its GPU device. The spectrum and mesh
+potential return to the host, where reciprocal energy, virial and particle
+force interpolation use double precision. The backend restores the caller's
+MLX device and releases every transient array handle after each force
+evaluation. The influence mesh is cached in double precision by the solver and
+as a `complex64` device array by the MLX backend while cell vectors remain
+unchanged. Cell changes invalidate both caches before the next evaluation.
 
 `md_observables` reports kinetic, Lennard-Jones, Coulomb, bond, angle, proper,
 improper, aggregate potential and total energies. The potential is recomputed
@@ -538,12 +551,12 @@ construction, and repeated lifecycle use.
 | 3D | Particle-mesh Ewald electrostatics | Complete |
 | 4A | Langevin NPT and isotropic Monte Carlo barostat | Complete |
 | 4B | Deterministic OpenMP pairs and internal radix-2 FFT | Complete |
-| 4C | Accelerator backends | Next |
+| 4C | Accelerator backends | In progress: MLX reciprocal PME mesh |
 
 ## Deferred extensions
 
-External trajectory formats, distributed execution, GPU acceleration, and
-external vendor FFT libraries remain deferred. External package topology
+External trajectory formats, distributed execution, complete on-device force
+evaluation, and external vendor FFT libraries remain deferred. External package topology
 readers are outside the project scope; native coordinate, topology,
 force-field, trajectory, and checkpoint formats are the supported
 interoperability boundary.

@@ -1,6 +1,10 @@
 program md_tests
     use, intrinsic :: iso_fortran_env,  only: output_unit
     use md_kinds,                       only: dp
+    use md_precision_module,            only: md_precision_report, compare_force_evaluations, &
+        mixed_real, mixed_force_l2_limit, mixed_force_max_limit, mixed_energy_limit, &
+        mixed_virial_limit, mixed_net_force_limit, mixed_nve_drift_limit, &
+        mixed_momentum_limit, mixed_temperature_limit, mixed_constraint_limit
     use md_box_module,                  only: md_box
     use md_force_field_module,          only: force_field
     use md_fft_module,                  only: fft3_forward, fft3_inverse, fft_backend_name
@@ -24,6 +28,7 @@ program md_tests
     call test_fft_backend()
     call test_topology()
     call test_neighbor_list()
+    call test_orthorhombic_box()
     call test_triclinic_box()
     call test_triclinic_neighbor_list()
     call test_triclinic_system()
@@ -34,6 +39,9 @@ program md_tests
     call test_bonded_virial_gradient()
     call test_coulomb_reference()
     call test_pme_electrostatics()
+    call test_mixed_precision_force_contract()
+    call test_mixed_precision_nve_contract()
+    call test_mixed_precision_constraint_contract()
     call test_monte_carlo_barostat()
     call test_minimum_image()
     call test_nonbonded_topology_scaling()
@@ -254,6 +262,27 @@ contains
         end do
         call neighbors%kill()
     end subroutine test_neighbor_list
+
+    subroutine test_orthorhombic_box()
+        type(md_box) :: box
+        real(dp)     :: displacement(3), image(3), vectors(3, 3)
+
+        vectors = 0.0_dp
+        vectors(1, 1) = 8.0_dp
+        vectors(2, 2) = 7.0_dp
+        vectors(3, 3) = 6.0_dp
+        call box%new(vectors)
+        displacement = [18.2_dp, -12.4_dp, 5.1_dp]
+        image = box%minimum_image(displacement)
+        call assert_vector_close(image, [2.2_dp, 1.6_dp, -0.9_dp], 3.0e-15_dp, &
+            'orthorhombic closest image')
+
+        displacement = [4.0_dp, -3.5_dp, 3.0_dp]
+        image = box%minimum_image(displacement)
+        call assert_vector_close(image, [4.0_dp, 3.5_dp, 3.0_dp], 0.0_dp, &
+            'orthorhombic positive half-box image')
+        call box%kill()
+    end subroutine test_orthorhombic_box
 
     subroutine test_triclinic_box()
         type(md_box) :: box
@@ -840,7 +869,7 @@ contains
         type(md_system)      :: system
         type(md_driver)      :: driver
         type(force_field)    :: field
-        type(md_topology)    :: topology, scaled_topology
+        type(md_topology)    :: topology, scaled_topology, excluded_topology
         type(md_observables) :: values, final_values
         character(len=2)     :: atom_names(4), atom_types(4), residue_names(4)
         real(dp)             :: positions(3, 4), plus_positions(3, 4), minus_positions(3, 4)
@@ -848,10 +877,12 @@ contains
         real(dp)             :: reciprocal_forces(3, 4), trial_forces(3, 4), reciprocal_virial(3, 3)
         real(dp)             :: trial_virial(3, 3), reciprocal_energy, plus_energy, minus_energy
         real(dp)             :: scaled_energy, scaled_forces(3, 4), scaled_virial(3, 3)
+        real(dp)             :: excluded_energy, excluded_forces(3, 4), excluded_virial(3, 3)
         real(dp)             :: direct_energy, real_energy, numerical_force, deformation(3, 3)
         real(dp)             :: displacement(3), correction_force(3), correction_energy, distance
         real(dp)             :: alpha, configured_alpha, position(3), velocity(3), force(3)
-        integer              :: residue_ids(4), molecule_ids(4), grid(3), configured_grid(3), pair14(2, 1)
+        integer              :: residue_ids(4), molecule_ids(4), grid(3), configured_grid(3)
+        integer              :: exclusions(2, 1), pair14(2, 1)
         integer              :: atom, component
         logical              :: enabled
         character(len=32)    :: backend
@@ -875,7 +906,7 @@ contains
 
         call box%new(vectors)
         call topology%new(atom_names, atom_types, charges, residue_names, residue_ids, molecule_ids)
-        call pme%new(alpha, grid)
+        call pme%new(alpha, grid, 'cpu')
         call pme%compute_reciprocal(positions, charges, box, topology, 1.0_dp, &
             reciprocal_energy, reciprocal_forces, reciprocal_virial)
         direct_energy = direct_ewald_energy(positions, charges, box, 3.0_dp, alpha, grid, 1.0_dp)
@@ -900,6 +931,23 @@ contains
             3.0e-13_dp, 'PME scaled 1-4 reciprocal correction energy')
         call assert_vector_close(scaled_forces(:, 1) - reciprocal_forces(:, 1), &
             correction_force, 3.0e-13_dp, 'PME scaled 1-4 reciprocal correction force')
+
+        exclusions(:, 1) = [3, 4]
+        call excluded_topology%new(atom_names, atom_types, charges, residue_names, residue_ids, &
+            molecule_ids, exclusions=exclusions)
+        call pme%compute_reciprocal(positions, charges, box, excluded_topology, 1.0_dp, &
+            excluded_energy, excluded_forces, excluded_virial)
+        displacement = box%minimum_image(positions(:, 3) - positions(:, 4))
+        distance = sqrt(sum(displacement**2))
+        correction_energy = -charges(3) * charges(4) * erf(alpha * distance) / distance
+        correction_force = charges(3) * charges(4) * &
+            (2.0_dp * alpha * exp(-(alpha * distance)**2) / &
+            (sqrt(acos(-1.0_dp)) * distance) - erf(alpha * distance) / distance**2) * &
+            displacement / distance
+        call assert_close(excluded_energy - reciprocal_energy, correction_energy, &
+            3.0e-13_dp, 'PME excluded-pair reciprocal correction energy')
+        call assert_vector_close(excluded_forces(:, 3) - reciprocal_forces(:, 3), &
+            correction_force, 3.0e-13_dp, 'PME excluded-pair reciprocal correction force')
 
         do component = 1, 3
             plus_positions = positions
@@ -947,7 +995,7 @@ contains
 
         call driver%new_triclinic(positions, velocities, vectors, topology, &
             'data/test_force_field.ff', 0.001_dp, 1, 1)
-        call driver%enable_pme(alpha, grid)
+        call driver%enable_pme(alpha, grid, 'cpu')
         call driver%pme_parameters(enabled, configured_alpha, configured_grid, backend)
         call assert_true(enabled .and. all(configured_grid == grid), 'driver PME configuration')
         call assert_close(configured_alpha, alpha, 0.0_dp, 'driver PME alpha')
@@ -967,8 +1015,239 @@ contains
         call box%kill()
         call topology%kill()
         call scaled_topology%kill()
+        call excluded_topology%kill()
         call field%kill()
     end subroutine test_pme_electrostatics
+
+    subroutine test_mixed_precision_force_contract()
+        integer, parameter     :: n = 8
+        type(force_field)      :: field
+        type(md_observables)   :: reference_values, candidate_values
+        type(md_precision_report) :: report
+        type(md_system)        :: reference_system, candidate_system
+        type(md_topology)      :: reference_topology, candidate_topology
+        character(len=1)       :: atom_types(n)
+        real(dp)               :: positions(3, n), candidate_positions(3, n), velocities(3, n)
+        real(dp)               :: reference_positions(3, n), reference_forces(3, n), reference_energy
+        real(dp)               :: output_positions(3, n), candidate_forces(3, n), candidate_energy
+        real(dp)               :: charges(n)
+        integer                :: atom, ix, iy, iz
+
+        atom = 0
+        do iz = 0, 1
+            do iy = 0, 1
+                do ix = 0, 1
+                    atom = atom + 1
+                    positions(:, atom) = [1.17_dp + 2.31_dp * real(ix, dp), &
+                        1.29_dp + 2.27_dp * real(iy, dp), &
+                        1.43_dp + 2.19_dp * real(iz, dp)]
+                    positions(:, atom) = positions(:, atom) + 0.013_dp * &
+                        [sin(real(atom, dp)), cos(2.0_dp * real(atom, dp)), &
+                        sin(3.0_dp * real(atom, dp))]
+                end do
+            end do
+        end do
+        velocities = 0.0_dp
+        charges = [(merge(0.25_dp, -0.25_dp, mod(atom, 2) == 0), atom = 1, n)]
+        candidate_positions = mixed_real(positions)
+        atom_types = 'A'
+
+        call field%read('data/test_force_field.ff')
+        call make_atomic_topology(atom_types, reference_topology, charges)
+        call make_atomic_topology(atom_types, candidate_topology, mixed_real(charges))
+        call reference_system%new(positions, velocities, 8.0_dp, reference_topology, field)
+        call candidate_system%new(candidate_positions, velocities, 8.0_dp, candidate_topology, field)
+        call reference_system%enable_pme(0.85_dp, [16, 16, 16])
+        call candidate_system%enable_pme(0.85_dp, [16, 16, 16])
+        call reference_system%configuration(reference_positions, reference_forces, reference_energy)
+        call candidate_system%configuration(output_positions, candidate_forces, candidate_energy)
+        reference_values = reference_system%observables()
+        candidate_values = candidate_system%observables()
+        candidate_forces = mixed_real(candidate_forces)
+        candidate_energy = mixed_real(candidate_energy)
+        candidate_values%virial_tensor = mixed_real(candidate_values%virial_tensor)
+        report = compare_force_evaluations(reference_energy, reference_forces, &
+            reference_values%virial_tensor, candidate_energy, candidate_forces, &
+            candidate_values%virial_tensor)
+
+        call assert_true(report%force_relative_l2 <= mixed_force_l2_limit, &
+            'mixed-precision force L2 contract')
+        call assert_true(report%force_relative_max <= mixed_force_max_limit, &
+            'mixed-precision maximum-force contract')
+        call assert_true(report%energy_relative <= mixed_energy_limit, &
+            'mixed-precision energy contract')
+        call assert_true(report%virial_relative_l2 <= mixed_virial_limit, &
+            'mixed-precision virial contract')
+        call assert_true(report%net_force_relative <= mixed_net_force_limit, &
+            'mixed-precision net-force contract')
+        call assert_true(report%acceptable(), 'mixed-precision force-evaluation contract')
+
+        call reference_system%kill()
+        call candidate_system%kill()
+        call reference_topology%kill()
+        call candidate_topology%kill()
+        call field%kill()
+    end subroutine test_mixed_precision_force_contract
+
+    subroutine test_mixed_precision_nve_contract()
+        integer, parameter   :: n = 8
+        type(force_field)    :: field
+        type(md_observables) :: reference_initial, reference_final, candidate_initial, candidate_final
+        type(md_system)      :: reference_system, candidate_system
+        type(md_topology)    :: topology
+        character(len=2)     :: atom_types(n)
+        real(dp)             :: positions(3, n), velocities(3, n), mean_velocity(3)
+        real(dp)             :: reference_drift, candidate_drift, additional_drift
+        real(dp)             :: temperature_difference
+        integer              :: atom, ix, iy, iz, step
+
+        atom = 0
+        do iz = 0, 1
+            do iy = 0, 1
+                do ix = 0, 1
+                    atom = atom + 1
+                    positions(:, atom) = [1.5_dp + 1.5_dp * real(ix, dp), &
+                        1.5_dp + 1.5_dp * real(iy, dp), 1.5_dp + 1.5_dp * real(iz, dp)]
+                    velocities(:, atom) = 0.04_dp * [sin(real(atom, dp)), &
+                        cos(2.0_dp * real(atom, dp)), sin(3.0_dp * real(atom, dp))]
+                end do
+            end do
+        end do
+        mean_velocity = sum(velocities, dim=2) / real(n, dp)
+        do atom = 1, n
+            velocities(:, atom) = velocities(:, atom) - mean_velocity
+        end do
+        atom_types = 'Ar'
+
+        call field%read('data/argon.ff')
+        call make_atomic_topology(atom_types, topology)
+        call reference_system%new(positions, velocities, 6.0_dp, topology, field, 0.4_dp)
+        call candidate_system%new(positions, velocities, 6.0_dp, topology, field, 0.4_dp)
+        reference_initial = reference_system%observables()
+        candidate_initial = candidate_system%observables()
+        do step = 1, 2000
+            call reference_system%step(0.001_dp)
+            call mixed_precision_proxy_step(candidate_system, 0.001_dp)
+        end do
+        reference_final = reference_system%observables()
+        candidate_final = candidate_system%observables()
+        reference_drift = abs(reference_final%total_energy - reference_initial%total_energy) / &
+            max(1.0_dp, abs(reference_initial%total_energy))
+        candidate_drift = abs(candidate_final%total_energy - candidate_initial%total_energy) / &
+            max(1.0_dp, abs(candidate_initial%total_energy))
+        additional_drift = max(0.0_dp, candidate_drift - reference_drift)
+        temperature_difference = abs(candidate_final%temperature - reference_final%temperature) / &
+            max(1.0_dp, abs(reference_final%temperature))
+
+        call assert_true(additional_drift <= mixed_nve_drift_limit, &
+            'mixed-precision NVE energy-drift contract')
+        call assert_true(temperature_difference <= mixed_temperature_limit, &
+            'mixed-precision NVE temperature contract')
+        call assert_vector_close(candidate_final%momentum, candidate_initial%momentum, &
+            mixed_momentum_limit, 'mixed-precision NVE momentum conservation')
+
+        call reference_system%kill()
+        call candidate_system%kill()
+        call topology%kill()
+        call field%kill()
+    end subroutine test_mixed_precision_nve_contract
+
+    subroutine test_mixed_precision_constraint_contract()
+        type(force_field)    :: field
+        type(md_system)      :: system
+        type(md_topology)    :: topology
+        type(md_constrained_integrator) :: integrator
+        real(dp)             :: positions(3, 3), velocities(3, 3), forces(3, 3), masses(3)
+        real(dp)             :: boltzmann_constant, displacement(3)
+        integer              :: atom, step
+
+        call field%read('data/test_force_field.ff')
+        call make_chain_constraint_topology(topology)
+        positions(:, 1) = [4.0_dp, 4.0_dp, 4.0_dp]
+        positions(:, 2) = [5.45_dp, 4.25_dp, 4.0_dp]
+        positions(:, 3) = [6.55_dp, 5.35_dp, 4.2_dp]
+        velocities(:, 1) = [0.12_dp, -0.04_dp, 0.03_dp]
+        velocities(:, 2) = [-0.05_dp, 0.08_dp, -0.02_dp]
+        velocities(:, 3) = [0.02_dp, -0.03_dp, 0.06_dp]
+        call system%new(positions, velocities, 20.0_dp, topology, field)
+        call integrator%new(1.0e-11_dp, 100)
+        call integrator%project(system)
+        do step = 1, 500
+            call mixed_precision_proxy_constrained_step(system, 0.002_dp, 1.0e-11_dp, 100)
+        end do
+        call system%phase_space(positions, velocities, forces, masses, boltzmann_constant)
+        do atom = 1, 2
+            call assert_close(pair_distance(positions(:, atom), positions(:, atom + 1), 20.0_dp), &
+                1.15_dp, mixed_constraint_limit, 'mixed-precision constrained distance')
+            displacement = positions(:, atom) - positions(:, atom + 1)
+            call assert_close(dot_product(displacement, velocities(:, atom) - &
+                velocities(:, atom + 1)), 0.0_dp, mixed_constraint_limit, &
+                'mixed-precision constrained tangent velocity')
+        end do
+
+        call integrator%kill()
+        call system%kill()
+        call topology%kill()
+        call field%kill()
+    end subroutine test_mixed_precision_constraint_contract
+
+    subroutine mixed_precision_proxy_step(system, dt)
+        type(md_system), intent(inout) :: system
+        real(dp),        intent(in)    :: dt
+        real(dp), allocatable         :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp)                     :: boltzmann_constant
+        integer                      :: atom, n
+
+        n = system%size()
+        allocate(positions(3, n), velocities(3, n), forces(3, n), masses(n))
+        call system%phase_space(positions, velocities, forces, masses, boltzmann_constant)
+        forces = mixed_real(forces)
+        do atom = 1, n
+            velocities(:, atom) = velocities(:, atom) + 0.5_dp * dt * forces(:, atom) / masses(atom)
+            positions(:, atom) = positions(:, atom) + dt * velocities(:, atom)
+        end do
+        call system%set_state(positions, velocities)
+        call system%phase_space(positions, velocities, forces, masses, boltzmann_constant)
+        forces = mixed_real(forces)
+        do atom = 1, n
+            velocities(:, atom) = velocities(:, atom) + 0.5_dp * dt * forces(:, atom) / masses(atom)
+        end do
+        call system%set_velocities(velocities)
+    end subroutine mixed_precision_proxy_step
+
+    subroutine mixed_precision_proxy_constrained_step(system, dt, tolerance, maximum_iterations)
+        type(md_system), intent(inout) :: system
+        real(dp),        intent(in)    :: dt, tolerance
+        integer,         intent(in)    :: maximum_iterations
+        type(md_constraint_result)    :: position_result, velocity_result
+        real(dp), allocatable         :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp), allocatable         :: corrections(:,:)
+        real(dp)                     :: boltzmann_constant
+        integer                      :: atom, n
+
+        n = system%size()
+        allocate(positions(3, n), velocities(3, n), forces(3, n), masses(n), corrections(3, n))
+        call system%phase_space(positions, velocities, forces, masses, boltzmann_constant)
+        forces = mixed_real(forces)
+        do atom = 1, n
+            velocities(:, atom) = velocities(:, atom) + 0.5_dp * dt * forces(:, atom) / masses(atom)
+        end do
+        positions = positions + dt * velocities
+        call system%apply_position_constraints(positions, tolerance, maximum_iterations, &
+            corrections, position_result)
+        call assert_true(position_result%converged, 'mixed-precision SHAKE convergence')
+        velocities = velocities + corrections / dt
+        call system%set_state(positions, velocities)
+        call system%phase_space(positions, velocities, forces, masses, boltzmann_constant)
+        forces = mixed_real(forces)
+        do atom = 1, n
+            velocities(:, atom) = velocities(:, atom) + 0.5_dp * dt * forces(:, atom) / masses(atom)
+        end do
+        call system%apply_velocity_constraints(positions, velocities, tolerance, &
+            maximum_iterations, velocity_result)
+        call assert_true(velocity_result%converged, 'mixed-precision RATTLE convergence')
+        call system%set_velocities(velocities)
+    end subroutine mixed_precision_proxy_constrained_step
 
     real(dp) function direct_ewald_energy(positions, charges, box, cutoff, alpha, grid, &
             coulomb_constant)
