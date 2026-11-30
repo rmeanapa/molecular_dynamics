@@ -7,34 +7,34 @@ module md_box_module
 
     type :: md_box
         private
-        real(dp) :: matrix(3, 3) = 0.0_dp
-        real(dp) :: inverse(3, 3) = 0.0_dp
+        real(dp) :: matrix(3, 3)             = 0.0_dp
+        real(dp) :: inverse(3, 3)            = 0.0_dp
         real(dp) :: perpendicular_heights(3) = 0.0_dp
-        real(dp) :: volume_value = 0.0_dp
-        logical :: is_constructed = .false.
+        real(dp) :: volume_value             = 0.0_dp
+        logical  :: is_constructed           = .false.
     contains
-        procedure, private :: new_cubic => box_new_cubic
+        procedure, private :: new_cubic     => box_new_cubic
         procedure, private :: new_triclinic => box_new_triclinic
         generic :: new => new_cubic, new_triclinic
-        procedure :: minimum_image => box_minimum_image
-        procedure :: wrap_position => box_wrap_position
-        procedure :: wrap_positions => box_wrap_positions
+        procedure :: minimum_image          => box_minimum_image
+        procedure :: wrap_position          => box_wrap_position
+        procedure :: wrap_positions         => box_wrap_positions
         procedure :: fractional_coordinates => box_fractional_coordinates
-        procedure :: cartesian_coordinates => box_cartesian_coordinates
-        procedure :: vectors => box_vectors
-        procedure :: height => box_height
-        procedure :: minimum_height => box_minimum_height
-        procedure :: volume => box_volume
-        procedure :: loaded => box_loaded
-        procedure :: kill => box_kill
+        procedure :: cartesian_coordinates  => box_cartesian_coordinates
+        procedure :: vectors                => box_vectors
+        procedure :: height                 => box_height
+        procedure :: minimum_height         => box_minimum_height
+        procedure :: volume                 => box_volume
+        procedure :: loaded                 => box_loaded
+        procedure :: kill                   => box_kill
     end type md_box
 
 contains
 
     subroutine box_new_cubic(self, length)
         class(md_box), intent(inout) :: self
-        real(dp), intent(in)         :: length
-        real(dp) :: vectors(3, 3)
+        real(dp),      intent(in)    :: length
+        real(dp)                     :: vectors(3, 3)
 
         if (length <= 0.0_dp) error stop 'cubic box length must be positive'
         vectors = 0.0_dp
@@ -46,9 +46,9 @@ contains
 
     subroutine box_new_triclinic(self, vectors)
         class(md_box), intent(inout) :: self
-        real(dp), intent(in)         :: vectors(3, 3)
-        real(dp) :: determinant, face_normal(3)
-        integer :: i
+        real(dp),      intent(in)    :: vectors(3, 3)
+        real(dp)                     :: determinant, face_normal(3)
+        integer                      :: i
 
         call self%kill()
         determinant = determinant_3x3(vectors)
@@ -75,9 +75,9 @@ contains
 
     function box_minimum_image(self, displacement) result(wrapped)
         class(md_box), intent(in) :: self
-        real(dp), intent(in)      :: displacement(3)
-        real(dp) :: wrapped(3), fractional(3), candidate(3), distance2, best_distance2
-        integer :: nearest(3), offset(3), dx, dy, dz
+        real(dp),      intent(in) :: displacement(3)
+        real(dp)                  :: wrapped(3), fractional(3), candidate(3), distance2, best_distance2
+        integer                   :: nearest(3), offset(3), dx, dy, dz
 
         call require_box(self)
         fractional = matmul(self%inverse, displacement)
@@ -101,8 +101,8 @@ contains
 
     function box_wrap_position(self, position) result(wrapped)
         class(md_box), intent(in) :: self
-        real(dp), intent(in)      :: position(3)
-        real(dp) :: wrapped(3), fractional(3)
+        real(dp),      intent(in) :: position(3)
+        real(dp)                  :: wrapped(3), fractional(3)
 
         call require_box(self)
         fractional = modulo(matmul(self%inverse, position), 1.0_dp)
@@ -110,9 +110,9 @@ contains
     end function box_wrap_position
 
     subroutine box_wrap_positions(self, positions)
-        class(md_box), intent(in) :: self
-        real(dp), intent(inout)   :: positions(:,:)
-        integer :: i
+        class(md_box), intent(in)    :: self
+        real(dp),      intent(inout) :: positions(:,:)
+        integer                   :: i
 
         call require_box(self)
         if (size(positions, 1) /= 3) error stop 'positions must have three Cartesian components'
@@ -123,30 +123,30 @@ contains
 
     function box_fractional_coordinates(self, position) result(fractional)
         class(md_box), intent(in) :: self
-        real(dp), intent(in)      :: position(3)
-        real(dp) :: fractional(3)
+        real(dp),      intent(in) :: position(3)
+        real(dp)                  :: fractional(3)
         call require_box(self)
         fractional = matmul(self%inverse, position)
     end function box_fractional_coordinates
 
     function box_cartesian_coordinates(self, fractional) result(position)
         class(md_box), intent(in) :: self
-        real(dp), intent(in)      :: fractional(3)
-        real(dp) :: position(3)
+        real(dp),      intent(in) :: fractional(3)
+        real(dp)                  :: position(3)
         call require_box(self)
         position = matmul(self%matrix, fractional)
     end function box_cartesian_coordinates
 
     subroutine box_vectors(self, vectors)
-        class(md_box), intent(in) :: self
-        real(dp), intent(out)     :: vectors(3, 3)
+        class(md_box), intent(in)  :: self
+        real(dp),      intent(out) :: vectors(3, 3)
         call require_box(self)
         vectors = self%matrix
     end subroutine box_vectors
 
     real(dp) function box_height(self, direction)
         class(md_box), intent(in) :: self
-        integer, intent(in)       :: direction
+        integer,       intent(in) :: direction
         call require_box(self)
         if (direction < 1 .or. direction > 3) error stop 'box height direction is out of range'
         box_height = self%perpendicular_heights(direction)
@@ -184,7 +184,7 @@ contains
 
     pure function inverse_3x3(matrix, determinant) result(inverse)
         real(dp), intent(in) :: matrix(3, 3), determinant
-        real(dp) :: inverse(3, 3)
+        real(dp)             :: inverse(3, 3)
 
         inverse(1, 1) = (matrix(2, 2) * matrix(3, 3) - matrix(2, 3) * matrix(3, 2)) / determinant
         inverse(1, 2) = (matrix(1, 3) * matrix(3, 2) - matrix(1, 2) * matrix(3, 3)) / determinant
@@ -199,7 +199,7 @@ contains
 
     pure function cross_product(first, second) result(product)
         real(dp), intent(in) :: first(3), second(3)
-        real(dp) :: product(3)
+        real(dp)             :: product(3)
         product = [first(2) * second(3) - first(3) * second(2), &
             first(3) * second(1) - first(1) * second(3), &
             first(1) * second(2) - first(2) * second(1)]

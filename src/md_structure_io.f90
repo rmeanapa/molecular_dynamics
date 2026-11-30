@@ -1,11 +1,11 @@
 module md_structure_io_module
     use, intrinsic :: iso_fortran_env, only: error_unit
-    use md_kinds, only: dp
-    use md_topology_module, only: md_topology
+    use md_kinds,                      only: dp
+    use md_topology_module,            only: md_topology
     implicit none
     private
 
-    integer, parameter :: name_length = 32
+    integer, parameter :: name_length  = 32
     integer, parameter :: token_length = 64
 
     public :: read_coordinates, write_coordinates
@@ -15,9 +15,9 @@ contains
 
     subroutine write_coordinates(filename, positions, box_vectors, velocities)
         character(len=*), intent(in)           :: filename
-        real(dp), intent(in)                   :: positions(:,:), box_vectors(3, 3)
-        real(dp), intent(in), optional         :: velocities(:,:)
-        integer :: unit, ios, atom, row, n
+        real(dp),         intent(in)           :: positions(:,:), box_vectors(3, 3)
+        real(dp),         optional, intent(in) :: velocities(:,:)
+        integer                        :: unit, ios, atom, row, n
 
         if (size(positions, 1) /= 3 .or. size(positions, 2) < 1) then
             error stop 'coordinate positions must have shape (3,n) with n positive'
@@ -52,13 +52,13 @@ contains
     end subroutine write_coordinates
 
     subroutine read_coordinates(filename, positions, velocities, box_vectors, has_velocities)
-        character(len=*), intent(in)             :: filename
-        real(dp), allocatable, intent(out)        :: positions(:,:), velocities(:,:)
-        real(dp), intent(out)                     :: box_vectors(3, 3)
-        logical, intent(out), optional            :: has_velocities
-        character(len=token_length) :: label
-        logical :: file_has_velocities
-        integer :: unit, ios, version, n, atom, atom_index, row
+        character(len=*), intent(in)               :: filename
+        real(dp),         allocatable, intent(out) :: positions(:,:), velocities(:,:)
+        real(dp),         intent(out)              :: box_vectors(3, 3)
+        logical,          optional, intent(out)    :: has_velocities
+        character(len=token_length)        :: label
+        logical                            :: file_has_velocities
+        integer                            :: unit, ios, version, n, atom, atom_index, row
 
         open(newunit=unit, file=filename, status='old', action='read', &
             form='formatted', iostat=ios)
@@ -95,11 +95,11 @@ contains
     end subroutine read_coordinates
 
     subroutine write_topology(filename, topology)
-        character(len=*), intent(in) :: filename
+        character(len=*),  intent(in) :: filename
         type(md_topology), intent(in) :: topology
-        character(len=name_length) :: atom_name, atom_type, residue_name
-        real(dp) :: charge, lj14_scale, coulomb14_scale, distance, oh_distance, hh_distance
-        integer :: unit, ios, i, residue_id, molecule_id, atoms2(2), atoms3(3), atoms4(4)
+        character(len=name_length)    :: atom_name, atom_type, residue_name
+        real(dp)                      :: charge, lj14_scale, coulomb14_scale, distance, oh_distance, hh_distance
+        integer                       :: unit, ios, i, residue_id, molecule_id, atoms2(2), atoms3(3), atoms4(4)
 
         if (.not. topology%loaded()) error stop 'cannot write an unconstructed topology'
         open(newunit=unit, file=filename, status='replace', action='write', &
@@ -161,17 +161,17 @@ contains
     end subroutine write_topology
 
     subroutine read_topology(filename, topology)
-        character(len=*), intent(in)    :: filename
+        character(len=*),  intent(in)    :: filename
         type(md_topology), intent(inout) :: topology
-        character(len=token_length) :: label
+        character(len=token_length)             :: label
         character(len=name_length), allocatable :: atom_names(:), atom_types(:), residue_names(:)
-        real(dp), allocatable :: charges(:), constraint_distances(:)
-        real(dp), allocatable :: water_oh_distances(:), water_hh_distances(:)
-        integer, allocatable :: residue_ids(:), molecule_ids(:)
-        integer, allocatable :: bonds(:,:), angles(:,:), dihedrals(:,:), impropers(:,:)
-        integer, allocatable :: exclusions(:,:), pairs14(:,:), constraints(:,:), rigid_waters(:,:)
-        real(dp) :: lj14_scale, coulomb14_scale
-        integer :: unit, ios, version, n, i, record_index
+        real(dp), allocatable                   :: charges(:), constraint_distances(:)
+        real(dp), allocatable                   :: water_oh_distances(:), water_hh_distances(:)
+        integer, allocatable                    :: residue_ids(:), molecule_ids(:)
+        integer, allocatable                    :: bonds(:,:), angles(:,:), dihedrals(:,:), impropers(:,:)
+        integer, allocatable                    :: exclusions(:,:), pairs14(:,:), constraints(:,:), rigid_waters(:,:)
+        real(dp)                                :: lj14_scale, coulomb14_scale
+        integer                                 :: unit, ios, version, n, i, record_index
 
         open(newunit=unit, file=filename, status='old', action='read', &
             form='formatted', iostat=ios)
@@ -213,10 +213,10 @@ contains
     end subroutine read_topology
 
     subroutine read_connectivity(unit, expected_label, width, connections)
-        integer, intent(in)                       :: unit, width
-        character(len=*), intent(in)              :: expected_label
-        integer, allocatable, intent(out)          :: connections(:,:)
-        integer :: count, i, ios, record_index
+        integer,          intent(in)               :: unit, width
+        character(len=*), intent(in)               :: expected_label
+        integer,          allocatable, intent(out) :: connections(:,:)
+        integer                           :: count, i, ios, record_index
 
         call read_labeled_count(unit, expected_label, count)
         if (count < 0) error stop 'topology connectivity count must not be negative'
@@ -228,10 +228,10 @@ contains
     end subroutine read_connectivity
 
     subroutine read_constraints(unit, constraints, distances)
-        integer, intent(in)                       :: unit
-        integer, allocatable, intent(out)          :: constraints(:,:)
-        real(dp), allocatable, intent(out)         :: distances(:)
-        integer :: count, i, ios, record_index
+        integer,  intent(in)               :: unit
+        integer,  allocatable, intent(out) :: constraints(:,:)
+        real(dp), allocatable, intent(out) :: distances(:)
+        integer                            :: count, i, ios, record_index
 
         call read_labeled_count(unit, 'constraints', count)
         if (count < 0) error stop 'topology constraint count must not be negative'
@@ -243,10 +243,10 @@ contains
     end subroutine read_constraints
 
     subroutine read_rigid_waters(unit, rigid_waters, oh_distances, hh_distances)
-        integer, intent(in)                       :: unit
-        integer, allocatable, intent(out)          :: rigid_waters(:,:)
-        real(dp), allocatable, intent(out)         :: oh_distances(:), hh_distances(:)
-        integer :: count, i, ios, record_index
+        integer,  intent(in)               :: unit
+        integer,  allocatable, intent(out) :: rigid_waters(:,:)
+        real(dp), allocatable, intent(out) :: oh_distances(:), hh_distances(:)
+        integer                            :: count, i, ios, record_index
 
         call read_labeled_count(unit, 'rigid_waters', count)
         if (count < 0) error stop 'topology rigid-water count must not be negative'
@@ -258,11 +258,11 @@ contains
     end subroutine read_rigid_waters
 
     subroutine read_labeled_count(unit, expected_label, count)
-        integer, intent(in)          :: unit
-        character(len=*), intent(in) :: expected_label
-        integer, intent(out)         :: count
-        character(len=token_length) :: label
-        integer :: ios
+        integer,          intent(in)  :: unit
+        character(len=*), intent(in)  :: expected_label
+        integer,          intent(out) :: count
+        character(len=token_length)  :: label
+        integer                      :: ios
 
         read(unit, *, iostat=ios) label, count
         if (ios /= 0 .or. trim(label) /= trim(expected_label)) then
@@ -271,10 +271,10 @@ contains
     end subroutine read_labeled_count
 
     subroutine require_label(unit, expected_label, message)
-        integer, intent(in)          :: unit
+        integer,          intent(in) :: unit
         character(len=*), intent(in) :: expected_label, message
-        character(len=token_length) :: label
-        integer :: ios
+        character(len=token_length)  :: label
+        integer                      :: ios
 
         read(unit, *, iostat=ios) label
         if (ios /= 0 .or. trim(label) /= trim(expected_label)) error stop message

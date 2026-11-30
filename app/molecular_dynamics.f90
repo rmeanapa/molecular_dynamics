@@ -1,28 +1,28 @@
 program molecular_dynamics
     use, intrinsic :: iso_fortran_env, only: output_unit
-    use md_kinds, only: dp
-    use md_driver_module, only: md_driver
-    use md_system_module, only: md_observables
-    use md_topology_module, only: md_topology
+    use md_kinds,                      only: dp
+    use md_driver_module,              only: md_driver
+    use md_system_module,              only: md_observables
+    use md_topology_module,            only: md_topology
     implicit none
 
-    integer, parameter :: particles_per_side = 4
-    integer, parameter :: n = particles_per_side**3
-    real(dp), parameter :: density = 0.5_dp
-    real(dp), parameter :: dt = 0.002_dp
-    integer, parameter :: nsteps = 1000
+    integer, parameter  :: particles_per_side = 4
+    integer, parameter  :: n                  = particles_per_side**3
+    real(dp), parameter :: density            = 0.5_dp
+    real(dp), parameter :: dt                 = 0.002_dp
+    integer, parameter  :: nsteps             = 1000
 
-    type(md_driver) :: driver
+    type(md_driver)      :: driver
     type(md_observables) :: initial_values, final_values
-    type(md_topology) :: topology
-    real(dp) :: positions(3, n), velocities(3, n)
-    real(dp) :: box_length, spacing, velocity_mean(3)
-    real(dp) :: neighbor_skin
-    character(len=1024) :: force_field_file
-    character(len=32) :: atom_type_name, atom_names(n), atom_types(n), residue_names(n)
-    real(dp) :: charges(n)
-    integer :: residue_ids(n), molecule_ids(n)
-    integer :: i, ix, iy, iz, neighbor_pairs, neighbor_rebuilds, neighbor_cells
+    type(md_topology)    :: topology
+    real(dp)             :: positions(3, n), velocities(3, n)
+    real(dp)             :: box_length, spacing, velocity_mean(3)
+    real(dp)             :: neighbor_skin
+    character(len=1024)  :: force_field_file
+    character(len=32)    :: atom_type_name, atom_names(n), atom_types(n), residue_names(n)
+    real(dp)             :: charges(n)
+    integer              :: residue_ids(n), molecule_ids(n)
+    integer              :: i, ix, iy, iz, neighbor_pairs, neighbor_rebuilds, neighbor_cells
 
     force_field_file = 'data/argon.ff'
     atom_type_name = 'Ar'

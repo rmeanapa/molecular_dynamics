@@ -9,27 +9,27 @@ module md_topology_module
 
     type :: md_topology
         private
-        integer :: n_atoms = 0
+        integer                                 :: n_atoms = 0
         character(len=name_length), allocatable :: atom_names(:)
         character(len=name_length), allocatable :: atom_types(:)
         character(len=name_length), allocatable :: residue_names(:)
-        real(dp), allocatable :: charges(:)
-        integer, allocatable :: residue_ids(:)
-        integer, allocatable :: molecule_ids(:)
-        integer, allocatable :: bonds(:,:)
-        integer, allocatable :: angles(:,:)
-        integer, allocatable :: dihedrals(:,:)
-        integer, allocatable :: impropers(:,:)
-        integer, allocatable :: exclusions(:,:)
-        integer, allocatable :: pairs14(:,:)
-        integer, allocatable :: constraints(:,:)
-        real(dp), allocatable :: constraint_distances(:)
-        integer, allocatable :: rigid_waters(:,:)
-        real(dp), allocatable :: water_oh_distances(:)
-        real(dp), allocatable :: water_hh_distances(:)
-        real(dp) :: lj14_scale = 1.0_dp
-        real(dp) :: coulomb14_scale = 1.0_dp
-        logical :: is_constructed = .false.
+        real(dp), allocatable                   :: charges(:)
+        integer, allocatable                    :: residue_ids(:)
+        integer, allocatable                    :: molecule_ids(:)
+        integer, allocatable                    :: bonds(:,:)
+        integer, allocatable                    :: angles(:,:)
+        integer, allocatable                    :: dihedrals(:,:)
+        integer, allocatable                    :: impropers(:,:)
+        integer, allocatable                    :: exclusions(:,:)
+        integer, allocatable                    :: pairs14(:,:)
+        integer, allocatable                    :: constraints(:,:)
+        real(dp), allocatable                   :: constraint_distances(:)
+        integer, allocatable                    :: rigid_waters(:,:)
+        real(dp), allocatable                   :: water_oh_distances(:)
+        real(dp), allocatable                   :: water_hh_distances(:)
+        real(dp)                                :: lj14_scale      = 1.0_dp
+        real(dp)                                :: coulomb14_scale = 1.0_dp
+        logical                                 :: is_constructed  = .false.
     contains
         procedure :: new                   => md_topology_new
         procedure :: atom_count            => md_topology_atom_count
@@ -68,17 +68,17 @@ contains
             molecule_ids, bonds, angles, dihedrals, impropers, exclusions, pairs14, lj14_scale, &
             coulomb14_scale, constraints, constraint_distances, rigid_waters, &
             water_oh_distances, water_hh_distances)
-        class(md_topology), intent(inout) :: self
-        character(len=*), intent(in)      :: atom_names(:), atom_types(:), residue_names(:)
-        real(dp), intent(in)              :: charges(:)
-        integer, intent(in)               :: residue_ids(:), molecule_ids(:)
-        integer, intent(in), optional     :: bonds(:,:), angles(:,:), dihedrals(:,:), impropers(:,:)
-        integer, intent(in), optional     :: exclusions(:,:), pairs14(:,:)
-        real(dp), intent(in), optional    :: lj14_scale, coulomb14_scale
-        integer, intent(in), optional     :: constraints(:,:), rigid_waters(:,:)
-        real(dp), intent(in), optional    :: constraint_distances(:)
-        real(dp), intent(in), optional    :: water_oh_distances(:), water_hh_distances(:)
-        integer :: i, j, n
+        class(md_topology), intent(inout)        :: self
+        character(len=*),   intent(in)           :: atom_names(:), atom_types(:), residue_names(:)
+        real(dp),           intent(in)           :: charges(:)
+        integer,            intent(in)           :: residue_ids(:), molecule_ids(:)
+        integer,            optional, intent(in) :: bonds(:,:), angles(:,:), dihedrals(:,:), impropers(:,:)
+        integer,            optional, intent(in) :: exclusions(:,:), pairs14(:,:)
+        real(dp),           optional, intent(in) :: lj14_scale, coulomb14_scale
+        integer,            optional, intent(in) :: constraints(:,:), rigid_waters(:,:)
+        real(dp),           optional, intent(in) :: constraint_distances(:)
+        real(dp),           optional, intent(in) :: water_oh_distances(:), water_hh_distances(:)
+        integer                           :: i, j, n
 
         call self%kill()
         n = size(atom_names)
@@ -170,11 +170,11 @@ contains
     end subroutine md_topology_new
 
     subroutine copy_connectivity(source, width, n_atoms, label, destination)
-        integer, intent(in), optional     :: source(:,:)
-        integer, intent(in)               :: width, n_atoms
-        character(len=*), intent(in)      :: label
-        integer, allocatable, intent(out) :: destination(:,:)
-        integer :: i, j
+        integer,          optional, intent(in)     :: source(:,:)
+        integer,          intent(in)               :: width, n_atoms
+        character(len=*), intent(in)               :: label
+        integer,          allocatable, intent(out) :: destination(:,:)
+        integer                           :: i, j
 
         if (.not. present(source)) then
             allocate(destination(width, 0))
@@ -199,11 +199,11 @@ contains
     end function md_topology_atom_count
 
     subroutine md_topology_atom(self, i, atom_name, atom_type, charge, residue_name, residue_id, molecule_id)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        character(len=*), intent(out)  :: atom_name, atom_type, residue_name
-        real(dp), intent(out)          :: charge
-        integer, intent(out)           :: residue_id, molecule_id
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        character(len=*),   intent(out) :: atom_name, atom_type, residue_name
+        real(dp),           intent(out) :: charge
+        integer,            intent(out) :: residue_id, molecule_id
 
         call require_atom(self, i)
         atom_name = self%atom_names(i)
@@ -216,7 +216,7 @@ contains
 
     function md_topology_atom_type(self, i) result(value)
         class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
+        integer,            intent(in) :: i
         character(len=name_length)     :: value
 
         call require_atom(self, i)
@@ -225,7 +225,7 @@ contains
 
     real(dp) function md_topology_charge(self, i)
         class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
+        integer,            intent(in) :: i
 
         call require_atom(self, i)
         md_topology_charge = self%charges(i)
@@ -287,62 +287,62 @@ contains
     end function connection_count
 
     subroutine md_topology_bond(self, i, atoms)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(2)
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(2)
         call get_connection(self%bonds, i, atoms, 'bond')
     end subroutine md_topology_bond
 
     subroutine md_topology_angle(self, i, atoms)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(3)
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(3)
         call get_connection(self%angles, i, atoms, 'angle')
     end subroutine md_topology_angle
 
     subroutine md_topology_dihedral(self, i, atoms)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(4)
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(4)
         call get_connection(self%dihedrals, i, atoms, 'dihedral')
     end subroutine md_topology_dihedral
 
     subroutine md_topology_improper(self, i, atoms)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(4)
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(4)
         call get_connection(self%impropers, i, atoms, 'improper')
     end subroutine md_topology_improper
 
     subroutine md_topology_exclusion(self, i, atoms)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(2)
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(2)
         call get_connection(self%exclusions, i, atoms, 'exclusion')
     end subroutine md_topology_exclusion
 
     subroutine md_topology_pair14(self, i, atoms)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(2)
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(2)
         call get_connection(self%pairs14, i, atoms, '1-4 pair')
     end subroutine md_topology_pair14
 
     subroutine md_topology_constraint(self, i, atoms, distance)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(2)
-        real(dp), intent(out)          :: distance
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(2)
+        real(dp),           intent(out) :: distance
 
         call get_connection(self%constraints, i, atoms, 'constraint')
         distance = self%constraint_distances(i)
     end subroutine md_topology_constraint
 
     subroutine md_topology_rigid_water(self, i, atoms, oh_distance, hh_distance)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
-        integer, intent(out)           :: atoms(3)
-        real(dp), intent(out)          :: oh_distance, hh_distance
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: i
+        integer,            intent(out) :: atoms(3)
+        real(dp),           intent(out) :: oh_distance, hh_distance
 
         call get_connection(self%rigid_waters, i, atoms, 'rigid water')
         oh_distance = self%water_oh_distances(i)
@@ -351,8 +351,8 @@ contains
 
     logical function md_topology_pair_is_constrained(self, first_atom, second_atom)
         class(md_topology), intent(in) :: self
-        integer, intent(in)            :: first_atom, second_atom
-        integer :: i
+        integer,            intent(in) :: first_atom, second_atom
+        integer                        :: i
 
         call require_atom(self, first_atom)
         call require_atom(self, second_atom)
@@ -373,8 +373,8 @@ contains
 
     logical function md_topology_angle_is_rigid(self, atoms)
         class(md_topology), intent(in) :: self
-        integer, intent(in)            :: atoms(3)
-        integer :: i, j
+        integer,            intent(in) :: atoms(3)
+        integer                        :: i, j
 
         do i = 1, 3
             call require_atom(self, atoms(i))
@@ -389,9 +389,9 @@ contains
     end function md_topology_angle_is_rigid
 
     subroutine get_connection(connections, i, atoms, label)
-        integer, intent(in)          :: connections(:,:), i
-        integer, intent(out)         :: atoms(:)
-        character(len=*), intent(in) :: label
+        integer,          intent(in)  :: connections(:,:), i
+        integer,          intent(out) :: atoms(:)
+        character(len=*), intent(in)  :: label
 
         if (i < 1 .or. i > size(connections, 2)) error stop trim(label)//' index is out of range'
         if (size(atoms) /= size(connections, 1)) error stop trim(label)//' output has the wrong width'
@@ -399,8 +399,8 @@ contains
     end subroutine get_connection
 
     subroutine md_topology_pair_scales(self, lj_scale, coulomb_scale)
-        class(md_topology), intent(in) :: self
-        real(dp), intent(out)          :: lj_scale, coulomb_scale
+        class(md_topology), intent(in)  :: self
+        real(dp),           intent(out) :: lj_scale, coulomb_scale
 
         if (.not. self%is_constructed) error stop 'topology is not constructed'
         lj_scale = self%lj14_scale
@@ -408,10 +408,10 @@ contains
     end subroutine md_topology_pair_scales
 
     subroutine md_topology_nonbonded_scales(self, first_atom, second_atom, lj_scale, coulomb_scale)
-        class(md_topology), intent(in) :: self
-        integer, intent(in)            :: first_atom, second_atom
-        real(dp), intent(out)          :: lj_scale, coulomb_scale
-        integer :: i
+        class(md_topology), intent(in)  :: self
+        integer,            intent(in)  :: first_atom, second_atom
+        real(dp),           intent(out) :: lj_scale, coulomb_scale
+        integer                        :: i
 
         call require_atom(self, first_atom)
         call require_atom(self, second_atom)
@@ -447,7 +447,7 @@ contains
 
     logical function any_water_atom_matches(first, second)
         integer, intent(in) :: first(3), second(3)
-        integer :: i
+        integer             :: i
         any_water_atom_matches = .false.
         do i = 1, 3
             if (any(second == first(i))) then
@@ -464,7 +464,7 @@ contains
 
     subroutine require_atom(self, i)
         class(md_topology), intent(in) :: self
-        integer, intent(in)            :: i
+        integer,            intent(in) :: i
 
         if (.not. self%is_constructed) error stop 'topology is not constructed'
         if (i < 1 .or. i > self%n_atoms) error stop 'topology atom index is out of range'

@@ -1,6 +1,6 @@
 module md_constraint_solver_module
-    use md_kinds, only: dp
-    use md_box_module, only: md_box
+    use md_kinds,           only: dp
+    use md_box_module,      only: md_box
     use md_topology_module, only: md_topology
     implicit none
     private
@@ -8,29 +8,29 @@ module md_constraint_solver_module
     public :: md_constraint_result, md_constraint_solver
 
     type :: md_constraint_result
-        logical :: converged = .true.
-        integer :: iterations = 0
+        logical  :: converged     = .true.
+        integer  :: iterations    = 0
         real(dp) :: maximum_error = 0.0_dp
     end type md_constraint_result
 
     type :: md_constraint_solver
         private
-        integer :: n_atoms = 0
-        integer, allocatable :: general_pairs(:,:)
+        integer               :: n_atoms = 0
+        integer, allocatable  :: general_pairs(:,:)
         real(dp), allocatable :: general_distances(:)
-        integer, allocatable :: velocity_pairs(:,:)
+        integer, allocatable  :: velocity_pairs(:,:)
         real(dp), allocatable :: velocity_distances(:)
-        integer, allocatable :: waters(:,:)
+        integer, allocatable  :: waters(:,:)
         real(dp), allocatable :: water_oh(:)
         real(dp), allocatable :: water_hh(:)
-        logical :: is_constructed = .false.
+        logical               :: is_constructed = .false.
     contains
-        procedure :: new                  => constraint_solver_new
-        procedure :: apply_positions      => constraint_solver_apply_positions
-        procedure :: apply_velocities     => constraint_solver_apply_velocities
+        procedure :: new                   => constraint_solver_new
+        procedure :: apply_positions       => constraint_solver_apply_positions
+        procedure :: apply_velocities      => constraint_solver_apply_velocities
         procedure :: constrained_dof_count => constraint_solver_dof_count
-        procedure :: constraint_count     => constraint_solver_constraint_count
-        procedure :: kill                 => constraint_solver_kill
+        procedure :: constraint_count      => constraint_solver_constraint_count
+        procedure :: kill                  => constraint_solver_kill
         final :: constraint_solver_finalize
     end type md_constraint_solver
 
@@ -38,9 +38,9 @@ contains
 
     subroutine constraint_solver_new(self, topology)
         class(md_constraint_solver), intent(inout) :: self
-        type(md_topology), intent(in)               :: topology
-        integer :: atoms2(2), atoms3(3), general_count, water_count, i, offset
-        real(dp) :: distance, oh_distance, hh_distance
+        type(md_topology),           intent(in)    :: topology
+        integer                                    :: atoms2(2), atoms3(3), general_count, water_count, i, offset
+        real(dp)                                   :: distance, oh_distance, hh_distance
 
         call self%kill()
         if (.not. topology%loaded()) error stop 'constraint solver needs a constructed topology'
@@ -76,16 +76,16 @@ contains
 
     subroutine constraint_solver_apply_positions(self, positions, masses, box, &
             tolerance, maximum_iterations, corrections, result)
-        class(md_constraint_solver), intent(in) :: self
-        real(dp), intent(inout)                  :: positions(:,:)
-        real(dp), intent(in)                     :: masses(:), tolerance
-        type(md_box), intent(in)                 :: box
-        integer, intent(in)                      :: maximum_iterations
-        real(dp), intent(out)                    :: corrections(:,:)
-        type(md_constraint_result), intent(out)  :: result
-        real(dp) :: displacement(3), unit_vector(3), distance, difference
-        real(dp) :: inverse_first, inverse_second, inverse_sum, error
-        integer :: constraint, iteration, first_atom, second_atom
+        class(md_constraint_solver), intent(in)    :: self
+        real(dp),                    intent(inout) :: positions(:,:)
+        real(dp),                    intent(in)    :: masses(:), tolerance
+        type(md_box),                intent(in)    :: box
+        integer,                     intent(in)    :: maximum_iterations
+        real(dp),                    intent(out)   :: corrections(:,:)
+        type(md_constraint_result),  intent(out)   :: result
+        real(dp)                                :: displacement(3), unit_vector(3), distance, difference
+        real(dp)                                :: inverse_first, inverse_second, inverse_sum, error
+        integer                                 :: constraint, iteration, first_atom, second_atom
 
         call validate_application(self, positions, masses, box, tolerance, maximum_iterations)
         if (any(shape(corrections) /= shape(positions))) then
@@ -141,15 +141,15 @@ contains
 
     subroutine constraint_solver_apply_velocities(self, positions, velocities, masses, &
             box, tolerance, maximum_iterations, result)
-        class(md_constraint_solver), intent(in) :: self
-        real(dp), intent(in)                     :: positions(:,:), masses(:), tolerance
-        type(md_box), intent(in)                 :: box
-        real(dp), intent(inout)                  :: velocities(:,:)
-        integer, intent(in)                      :: maximum_iterations
-        type(md_constraint_result), intent(out)  :: result
-        real(dp) :: displacement(3), relative_velocity(3), inverse_first, inverse_second
-        real(dp) :: multiplier, distance2, error
-        integer :: constraint, iteration, first_atom, second_atom
+        class(md_constraint_solver), intent(in)    :: self
+        real(dp),                    intent(in)    :: positions(:,:), masses(:), tolerance
+        type(md_box),                intent(in)    :: box
+        real(dp),                    intent(inout) :: velocities(:,:)
+        integer,                     intent(in)    :: maximum_iterations
+        type(md_constraint_result),  intent(out)   :: result
+        real(dp)                                :: displacement(3), relative_velocity(3), inverse_first, inverse_second
+        real(dp)                                :: multiplier, distance2, error
+        integer                                 :: constraint, iteration, first_atom, second_atom
 
         call validate_application(self, positions, masses, box, tolerance, maximum_iterations)
         if (any(shape(velocities) /= shape(positions))) then
@@ -191,15 +191,15 @@ contains
 
     subroutine project_water(atoms, oh_distance, hh_distance, positions, masses, &
             box, corrections)
-        integer, intent(in)     :: atoms(3)
-        real(dp), intent(in)    :: oh_distance, hh_distance, masses(:)
-        type(md_box), intent(in) :: box
-        real(dp), intent(inout) :: positions(:,:), corrections(:,:)
-        real(dp) :: old_positions(3, 3), new_positions(3, 3), center_of_mass(3)
-        real(dp) :: first_arm(3), second_arm(3), bisector(3), transverse(3)
-        real(dp) :: first_offset(3), second_offset(3), total_mass, bisector_length
-        real(dp) :: transverse_length, along, across
-        integer :: i
+        integer,      intent(in)    :: atoms(3)
+        real(dp),     intent(in)    :: oh_distance, hh_distance, masses(:)
+        type(md_box), intent(in)    :: box
+        real(dp),     intent(inout) :: positions(:,:), corrections(:,:)
+        real(dp)                 :: old_positions(3, 3), new_positions(3, 3), center_of_mass(3)
+        real(dp)                 :: first_arm(3), second_arm(3), bisector(3), transverse(3)
+        real(dp)                 :: first_offset(3), second_offset(3), total_mass, bisector_length
+        real(dp)                 :: transverse_length, along, across
+        integer                  :: i
 
         old_positions(:, 1) = positions(:, atoms(1))
         old_positions(:, 2) = old_positions(:, 1) + box%minimum_image(positions(:, atoms(2)) - &
@@ -240,11 +240,11 @@ contains
     end subroutine project_water
 
     real(dp) function maximum_position_error(pairs, distances, positions, box)
-        integer, intent(in)  :: pairs(:,:)
-        real(dp), intent(in) :: distances(:), positions(:,:)
+        integer,      intent(in) :: pairs(:,:)
+        real(dp),     intent(in) :: distances(:), positions(:,:)
         type(md_box), intent(in) :: box
-        real(dp) :: displacement(3)
-        integer :: i
+        real(dp)                 :: displacement(3)
+        integer                  :: i
 
         maximum_position_error = 0.0_dp
         do i = 1, size(pairs, 2)
@@ -257,10 +257,10 @@ contains
 
     real(dp) function maximum_water_error(self, positions, box)
         class(md_constraint_solver), intent(in) :: self
-        real(dp), intent(in) :: positions(:,:)
-        type(md_box), intent(in) :: box
-        integer :: i
-        real(dp) :: first(3), second(3), hh(3)
+        real(dp),                    intent(in) :: positions(:,:)
+        type(md_box),                intent(in) :: box
+        integer                                 :: i
+        real(dp)                                :: first(3), second(3), hh(3)
 
         maximum_water_error = 0.0_dp
         do i = 1, size(self%waters, 2)
@@ -278,11 +278,11 @@ contains
     end function maximum_water_error
 
     real(dp) function maximum_velocity_error(pairs, distances, positions, velocities, box)
-        integer, intent(in)  :: pairs(:,:)
-        real(dp), intent(in) :: distances(:), positions(:,:), velocities(:,:)
+        integer,      intent(in) :: pairs(:,:)
+        real(dp),     intent(in) :: distances(:), positions(:,:), velocities(:,:)
         type(md_box), intent(in) :: box
-        real(dp) :: displacement(3), relative_velocity(3)
-        integer :: i
+        real(dp)                 :: displacement(3), relative_velocity(3)
+        integer                  :: i
 
         maximum_velocity_error = 0.0_dp
         do i = 1, size(pairs, 2)
@@ -296,9 +296,9 @@ contains
 
     subroutine validate_application(self, positions, masses, box, tolerance, maximum_iterations)
         class(md_constraint_solver), intent(in) :: self
-        real(dp), intent(in) :: positions(:,:), masses(:), tolerance
-        type(md_box), intent(in) :: box
-        integer, intent(in)  :: maximum_iterations
+        real(dp),                    intent(in) :: positions(:,:), masses(:), tolerance
+        type(md_box),                intent(in) :: box
+        integer,                     intent(in) :: maximum_iterations
 
         if (.not. self%is_constructed) error stop 'constraint solver is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n_atoms .or. &

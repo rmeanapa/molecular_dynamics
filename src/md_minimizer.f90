@@ -1,36 +1,36 @@
 module md_minimizer_module
-    use md_kinds, only: dp
+    use md_kinds,         only: dp
     use md_system_module, only: md_system
     implicit none
     private
 
-    integer, parameter :: method_steepest_descent = 1
+    integer, parameter :: method_steepest_descent   = 1
     integer, parameter :: method_conjugate_gradient = 2
-    integer, parameter :: status_length = 32
+    integer, parameter :: status_length             = 32
 
     public :: md_minimization_result, md_minimizer
 
     type :: md_minimization_result
-        logical :: converged = .false.
-        integer :: iterations = 0
-        integer :: force_evaluations = 0
-        real(dp) :: initial_energy = 0.0_dp
-        real(dp) :: final_energy = 0.0_dp
-        real(dp) :: maximum_force = 0.0_dp
-        real(dp) :: last_step = 0.0_dp
-        character(len=status_length) :: status = 'not-run'
+        logical                      :: converged         = .false.
+        integer                      :: iterations        = 0
+        integer                      :: force_evaluations = 0
+        real(dp)                     :: initial_energy    = 0.0_dp
+        real(dp)                     :: final_energy      = 0.0_dp
+        real(dp)                     :: maximum_force     = 0.0_dp
+        real(dp)                     :: last_step         = 0.0_dp
+        character(len=status_length) :: status            = 'not-run'
     end type md_minimization_result
 
     type :: md_minimizer
         private
-        integer :: method = 0
-        integer :: maximum_iterations = 0
-        integer :: maximum_line_searches = 0
-        real(dp) :: force_tolerance = 0.0_dp
-        real(dp) :: initial_step = 0.0_dp
-        real(dp) :: backtrack_factor = 0.0_dp
-        real(dp) :: armijo_constant = 0.0_dp
-        logical :: is_constructed = .false.
+        integer  :: method                = 0
+        integer  :: maximum_iterations    = 0
+        integer  :: maximum_line_searches = 0
+        real(dp) :: force_tolerance       = 0.0_dp
+        real(dp) :: initial_step          = 0.0_dp
+        real(dp) :: backtrack_factor      = 0.0_dp
+        real(dp) :: armijo_constant       = 0.0_dp
+        logical  :: is_constructed        = .false.
     contains
         procedure :: new  => minimizer_new
         procedure :: run  => minimizer_run
@@ -42,12 +42,12 @@ contains
 
     subroutine minimizer_new(self, method, maximum_iterations, force_tolerance, initial_step, &
             maximum_line_searches)
-        class(md_minimizer), intent(inout) :: self
-        character(len=*), intent(in)       :: method
-        integer, intent(in)                :: maximum_iterations
-        real(dp), intent(in)               :: force_tolerance, initial_step
-        integer, intent(in), optional      :: maximum_line_searches
-        character(len=len(method)) :: normalized_method
+        class(md_minimizer), intent(inout)        :: self
+        character(len=*),    intent(in)           :: method
+        integer,             intent(in)           :: maximum_iterations
+        real(dp),            intent(in)           :: force_tolerance, initial_step
+        integer,             optional, intent(in) :: maximum_line_searches
+        character(len=len(method))         :: normalized_method
 
         call self%kill()
         normalized_method = lowercase(method)
@@ -77,13 +77,13 @@ contains
     end subroutine minimizer_new
 
     subroutine minimizer_run(self, system, result)
-        class(md_minimizer), intent(in)      :: self
-        type(md_system), intent(inout)       :: system
-        type(md_minimization_result), intent(out) :: result
-        real(dp), allocatable :: positions(:,:), forces(:,:), old_forces(:,:), direction(:,:)
-        real(dp) :: energy, beta, denominator, accepted_step
-        integer :: iteration, evaluations, n
-        logical :: accepted
+        class(md_minimizer),          intent(in)    :: self
+        type(md_system),              intent(inout) :: system
+        type(md_minimization_result), intent(out)   :: result
+        real(dp), allocatable                     :: positions(:,:), forces(:,:), old_forces(:,:), direction(:,:)
+        real(dp)                                  :: energy, beta, denominator, accepted_step
+        integer                                   :: iteration, evaluations, n
+        logical                                   :: accepted
 
         if (.not. self%is_constructed) error stop 'minimizer is not constructed'
         if (system%constraint_count() > 0) then
@@ -147,18 +147,18 @@ contains
 
     subroutine line_search(self, system, positions, forces, energy, direction, accepted, &
             accepted_step, evaluations)
-        class(md_minimizer), intent(in) :: self
-        type(md_system), intent(inout)  :: system
-        real(dp), intent(inout)         :: positions(:,:), forces(:,:), energy
-        real(dp), intent(in)            :: direction(:,:)
-        logical, intent(out)            :: accepted
-        real(dp), intent(out)           :: accepted_step
-        integer, intent(out)            :: evaluations
-        real(dp) :: unit_direction(size(direction, 1), size(direction, 2))
-        real(dp) :: trial_positions(size(positions, 1), size(positions, 2))
-        real(dp) :: trial_forces(size(forces, 1), size(forces, 2))
-        real(dp) :: direction_scale, directional_derivative, trial_energy, step
-        integer :: search
+        class(md_minimizer), intent(in)    :: self
+        type(md_system),     intent(inout) :: system
+        real(dp),            intent(inout) :: positions(:,:), forces(:,:), energy
+        real(dp),            intent(in)    :: direction(:,:)
+        logical,             intent(out)   :: accepted
+        real(dp),            intent(out)   :: accepted_step
+        integer,             intent(out)   :: evaluations
+        real(dp)                        :: unit_direction(size(direction, 1), size(direction, 2))
+        real(dp)                        :: trial_positions(size(positions, 1), size(positions, 2))
+        real(dp)                        :: trial_forces(size(forces, 1), size(forces, 2))
+        real(dp)                        :: direction_scale, directional_derivative, trial_energy, step
+        integer                         :: search
 
         direction_scale = sqrt(maxval(sum(direction**2, dim=1)))
         accepted = .false.
@@ -214,8 +214,8 @@ contains
 
     pure function lowercase(value) result(lowered)
         character(len=*), intent(in) :: value
-        character(len=len(value)) :: lowered
-        integer :: code, i
+        character(len=len(value))    :: lowered
+        integer                      :: code, i
 
         lowered = value
         do i = 1, len(value)

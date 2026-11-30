@@ -1,7 +1,7 @@
 module md_pme_module
-    use md_kinds, only: dp
-    use md_box_module, only: md_box
-    use md_fft_module, only: fft3_forward, fft3_inverse, fft_backend_name
+    use md_kinds,           only: dp
+    use md_box_module,      only: md_box
+    use md_fft_module,      only: fft3_forward, fft3_inverse, fft_backend_name
     use md_topology_module, only: md_topology
     implicit none
     private
@@ -12,16 +12,16 @@ module md_pme_module
 
     type :: md_pme_solver
         private
-        real(dp) :: alpha_value = 0.0_dp
-        integer :: mesh_size(3) = 0
-        logical :: is_constructed = .false.
+        real(dp) :: alpha_value    = 0.0_dp
+        integer  :: mesh_size(3)   = 0
+        logical  :: is_constructed = .false.
     contains
-        procedure :: new => pme_new
+        procedure :: new                => pme_new
         procedure :: compute_reciprocal => pme_compute_reciprocal
-        procedure :: alpha => pme_alpha
-        procedure :: grid => pme_grid
-        procedure :: backend => pme_backend
-        procedure :: kill => pme_kill
+        procedure :: alpha              => pme_alpha
+        procedure :: grid               => pme_grid
+        procedure :: backend            => pme_backend
+        procedure :: kill               => pme_kill
         final :: pme_finalize
     end type md_pme_solver
 
@@ -29,8 +29,8 @@ contains
 
     subroutine pme_new(self, alpha, grid)
         class(md_pme_solver), intent(inout) :: self
-        real(dp), intent(in)                 :: alpha
-        integer, intent(in)                  :: grid(3)
+        real(dp),             intent(in)    :: alpha
+        integer,              intent(in)    :: grid(3)
 
         call self%kill()
         if (alpha <= 0.0_dp) error stop 'PME Ewald alpha must be positive'
@@ -42,21 +42,21 @@ contains
 
     subroutine pme_compute_reciprocal(self, positions, charges, box, topology, &
             coulomb_constant, energy, forces, virial)
-        class(md_pme_solver), intent(in) :: self
-        real(dp), intent(in)              :: positions(:,:), charges(:), coulomb_constant
-        type(md_box), intent(in)          :: box
-        type(md_topology), intent(in)     :: topology
-        real(dp), intent(out)             :: energy, forces(:,:), virial(3, 3)
-        real(dp), allocatable :: charge_mesh(:,:,:)
-        complex(dp), allocatable :: mesh_input(:,:,:), transform(:,:,:)
-        complex(dp), allocatable :: potential_hat(:,:,:), potential_mesh(:,:,:)
-        real(dp) :: vectors(3, 3), inverse(3, 3), reciprocal_matrix(3, 3)
-        real(dp) :: k_vector(3), fractional(3), fractional_gradient(3)
-        real(dp) :: derivative_weights(3, 8), weights(8), influence, k2
-        real(dp) :: assignment, mode_energy, prefactor, volume, background_energy
-        real(dp) :: mode(3), identity(3, 3), mesh_normalization
-        complex(dp) :: rho
-        integer :: raw(3), signed_mode(3), nodes(3, 8), atom, node, mode1, mode2, mode3
+        class(md_pme_solver), intent(in)  :: self
+        real(dp),             intent(in)  :: positions(:,:), charges(:), coulomb_constant
+        type(md_box),         intent(in)  :: box
+        type(md_topology),    intent(in)  :: topology
+        real(dp),             intent(out) :: energy, forces(:,:), virial(3, 3)
+        real(dp), allocatable            :: charge_mesh(:,:,:)
+        complex(dp), allocatable         :: mesh_input(:,:,:), transform(:,:,:)
+        complex(dp), allocatable         :: potential_hat(:,:,:), potential_mesh(:,:,:)
+        real(dp)                         :: vectors(3, 3), inverse(3, 3), reciprocal_matrix(3, 3)
+        real(dp)                         :: k_vector(3), fractional(3), fractional_gradient(3)
+        real(dp)                         :: derivative_weights(3, 8), weights(8), influence, k2
+        real(dp)                         :: assignment, mode_energy, prefactor, volume, background_energy
+        real(dp)                         :: mode(3), identity(3, 3), mesh_normalization
+        complex(dp)                      :: rho
+        integer                          :: raw(3), signed_mode(3), nodes(3, 8), atom, node, mode1, mode2, mode3
 
         call require_pme(self)
         if (size(positions, 1) /= 3 .or. size(forces, 1) /= 3 .or. &
@@ -150,14 +150,14 @@ contains
 
     subroutine special_pair_corrections(self, positions, charges, box, topology, &
             coulomb_constant, energy, forces, virial)
-        class(md_pme_solver), intent(in) :: self
-        real(dp), intent(in)              :: positions(:,:), charges(:), coulomb_constant
-        type(md_box), intent(in)          :: box
-        type(md_topology), intent(in)     :: topology
-        real(dp), intent(inout)           :: energy, forces(:,:), virial(3, 3)
-        real(dp) :: displacement(3), pair_force(3), r, r2, lj_scale, coulomb_scale
-        real(dp) :: factor, prefactor, function_value, derivative
-        integer :: i, j
+        class(md_pme_solver), intent(in)    :: self
+        real(dp),             intent(in)    :: positions(:,:), charges(:), coulomb_constant
+        type(md_box),         intent(in)    :: box
+        type(md_topology),    intent(in)    :: topology
+        real(dp),             intent(inout) :: energy, forces(:,:), virial(3, 3)
+        real(dp)                         :: displacement(3), pair_force(3), r, r2, lj_scale, coulomb_scale
+        real(dp)                         :: factor, prefactor, function_value, derivative
+        integer                          :: i, j
 
         do i = 1, size(charges) - 1
             do j = i + 1, size(charges)
@@ -184,12 +184,12 @@ contains
 
     subroutine cic_stencil(fractional, grid, nodes, weights, derivatives)
         real(dp), intent(in)  :: fractional(3)
-        integer, intent(in)   :: grid(3)
-        integer, intent(out)  :: nodes(3, 8)
+        integer,  intent(in)  :: grid(3)
+        integer,  intent(out) :: nodes(3, 8)
         real(dp), intent(out) :: weights(8), derivatives(3, 8)
-        real(dp) :: scaled(3), fraction(3), component_weights(2, 3)
-        real(dp) :: component_derivatives(2, 3)
-        integer :: base(3), corner, offset(3), direction
+        real(dp)              :: scaled(3), fraction(3), component_weights(2, 3)
+        real(dp)              :: component_derivatives(2, 3)
+        integer               :: base(3), corner, offset(3), direction
 
         scaled = modulo(fractional, 1.0_dp) * real(grid, dp)
         base = floor(scaled)
@@ -215,7 +215,7 @@ contains
 
     pure function signed_mesh_mode(raw, grid) result(mode)
         integer, intent(in) :: raw(3), grid(3)
-        integer :: mode(3), direction
+        integer             :: mode(3), direction
 
         do direction = 1, 3
             mode(direction) = raw(direction)
@@ -227,8 +227,8 @@ contains
 
     pure real(dp) function cic_assignment_factor(mode, grid)
         integer, intent(in) :: mode(3), grid(3)
-        real(dp) :: argument, value
-        integer :: direction
+        real(dp)            :: argument, value
+        integer             :: direction
 
         cic_assignment_factor = 1.0_dp
         do direction = 1, 3
@@ -244,7 +244,7 @@ contains
 
     pure function inverse_3x3(matrix) result(inverse)
         real(dp), intent(in) :: matrix(3, 3)
-        real(dp) :: inverse(3, 3), determinant
+        real(dp)             :: inverse(3, 3), determinant
 
         determinant = matrix(1, 1) * (matrix(2, 2) * matrix(3, 3) - &
             matrix(2, 3) * matrix(3, 2)) - matrix(1, 2) * &
@@ -263,8 +263,8 @@ contains
 
     pure function outer_product(first, second) result(product)
         real(dp), intent(in) :: first(3), second(3)
-        real(dp) :: product(3, 3)
-        integer :: i, j
+        real(dp)             :: product(3, 3)
+        integer              :: i, j
 
         do j = 1, 3
             do i = 1, 3
@@ -280,15 +280,15 @@ contains
     end function pme_alpha
 
     subroutine pme_grid(self, grid)
-        class(md_pme_solver), intent(in) :: self
-        integer, intent(out)             :: grid(3)
+        class(md_pme_solver), intent(in)  :: self
+        integer,              intent(out) :: grid(3)
         call require_pme(self)
         grid = self%mesh_size
     end subroutine pme_grid
 
     function pme_backend(self) result(name)
         class(md_pme_solver), intent(in) :: self
-        character(len=32) :: name
+        character(len=32)                :: name
 
         call require_pme(self)
         name = fft_backend_name(self%mesh_size)

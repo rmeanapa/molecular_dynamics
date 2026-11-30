@@ -1,23 +1,23 @@
 program md_tests
-    use, intrinsic :: iso_fortran_env, only: output_unit
-    use md_kinds, only: dp
-    use md_box_module, only: md_box
-    use md_force_field_module, only: force_field
-    use md_fft_module, only: fft3_forward, fft3_inverse, fft_backend_name
-    use md_neighbor_list_module, only: md_neighbor_list
-    use md_pme_module, only: md_pme_solver
-    use md_barostat_module, only: md_barostat_statistics, md_monte_carlo_barostat
-    use md_minimizer_module, only: md_minimization_result, md_minimizer
-    use md_random_module, only: md_random_stream
-    use md_thermal_module, only: md_langevin_integrator, md_velocity_generator
-    use md_constraint_solver_module, only: md_constraint_result
+    use, intrinsic :: iso_fortran_env,  only: output_unit
+    use md_kinds,                       only: dp
+    use md_box_module,                  only: md_box
+    use md_force_field_module,          only: force_field
+    use md_fft_module,                  only: fft3_forward, fft3_inverse, fft_backend_name
+    use md_neighbor_list_module,        only: md_neighbor_list
+    use md_pme_module,                  only: md_pme_solver
+    use md_barostat_module,             only: md_barostat_statistics, md_monte_carlo_barostat
+    use md_minimizer_module,            only: md_minimization_result, md_minimizer
+    use md_random_module,               only: md_random_stream
+    use md_thermal_module,              only: md_langevin_integrator, md_velocity_generator
+    use md_constraint_solver_module,    only: md_constraint_result
     use md_constrained_dynamics_module, only: md_constrained_integrator
-    use md_io_module, only: md_trajectory_frame, md_trajectory_reader
-    use md_structure_io_module, only: read_coordinates, read_topology, &
+    use md_io_module,                   only: md_trajectory_frame, md_trajectory_reader
+    use md_structure_io_module,         only: read_coordinates, read_topology, &
         write_coordinates, write_topology
-    use md_driver_module, only: md_driver
-    use md_system_module, only: md_observables, md_system
-    use md_topology_module, only: md_topology
+    use md_driver_module,               only: md_driver
+    use md_system_module,               only: md_observables, md_system
+    use md_topology_module,             only: md_topology
     implicit none
 
     call test_force_field_reader()
@@ -59,11 +59,11 @@ program md_tests
 contains
 
     subroutine test_fft_backend()
-        complex(dp) :: input(4, 8, 4), transformed(4, 8, 4), restored(4, 8, 4)
-        complex(dp) :: fallback_input(3, 4, 5), fallback_transform(3, 4, 5)
-        complex(dp) :: fallback_restored(3, 4, 5)
+        complex(dp)       :: input(4, 8, 4), transformed(4, 8, 4), restored(4, 8, 4)
+        complex(dp)       :: fallback_input(3, 4, 5), fallback_transform(3, 4, 5)
+        complex(dp)       :: fallback_restored(3, 4, 5)
         character(len=32) :: backend
-        integer :: i, j, k
+        integer           :: i, j, k
 
         do k = 1, size(input, 3)
             do j = 1, size(input, 2)
@@ -100,9 +100,9 @@ contains
 
     subroutine test_force_field_reader()
         type(force_field) :: field, physical_field
-        real(dp) :: epsilon_lj, sigma_lj, equilibrium, force_constant, phase
-        integer :: type_a, type_b
-        integer :: periodicity
+        real(dp)          :: epsilon_lj, sigma_lj, equilibrium, force_constant, phase
+        integer           :: type_a, type_b
+        integer           :: periodicity
 
         call field%read('data/test_force_field.ff')
         type_a = field%type_index('a')
@@ -154,11 +154,11 @@ contains
 
     subroutine test_topology()
         type(md_topology) :: topology
-        character(len=2) :: atom_names(4), atom_types(4), residue_names(4)
-        real(dp) :: charges(4), charge, lj_scale, coulomb_scale
-        integer :: residue_ids(4), molecule_ids(4), bonds(2, 3), angles(3, 2)
-        integer :: dihedrals(4, 1), exclusions(2, 1), pairs14(2, 1), atoms4(4), atoms2(2)
-        integer :: residue_id, molecule_id
+        character(len=2)  :: atom_names(4), atom_types(4), residue_names(4)
+        real(dp)          :: charges(4), charge, lj_scale, coulomb_scale
+        integer           :: residue_ids(4), molecule_ids(4), bonds(2, 3), angles(3, 2)
+        integer           :: dihedrals(4, 1), exclusions(2, 1), pairs14(2, 1), atoms4(4), atoms2(2)
+        integer           :: residue_id, molecule_id
         character(len=32) :: atom_name, atom_type, residue_name
 
         atom_names = ['C1', 'C2', 'C3', 'C4']
@@ -200,10 +200,10 @@ contains
 
     subroutine test_neighbor_list()
         type(md_neighbor_list) :: neighbors
-        real(dp) :: positions(3, 10), moved_positions(3, 10), displacement(3)
-        integer :: expected_pairs(2, 45), expected_count, pair_index, first_atom, second_atom
-        integer :: i, j
-        logical :: rebuilt
+        real(dp)               :: positions(3, 10), moved_positions(3, 10), displacement(3)
+        integer                :: expected_pairs(2, 45), expected_count, pair_index, first_atom, second_atom
+        integer                :: i, j
+        logical                :: rebuilt
 
         positions(:, 1) = [0.1_dp, 0.1_dp, 0.1_dp]
         positions(:, 2) = [9.8_dp, 0.2_dp, 0.2_dp]
@@ -257,8 +257,8 @@ contains
 
     subroutine test_triclinic_box()
         type(md_box) :: box
-        real(dp) :: vectors(3, 3), returned_vectors(3, 3), fractional(3), wrapped_fractional(3)
-        real(dp) :: position(3), wrapped(3), displacement(3), image(3), brute_image(3)
+        real(dp)     :: vectors(3, 3), returned_vectors(3, 3), fractional(3), wrapped_fractional(3)
+        real(dp)     :: position(3), wrapped(3), displacement(3), image(3), brute_image(3)
 
         call make_test_triclinic_vectors(vectors)
         call box%new(vectors)
@@ -284,12 +284,12 @@ contains
     end subroutine test_triclinic_box
 
     subroutine test_triclinic_neighbor_list()
-        integer, parameter :: n = 12
-        type(md_box) :: box
+        integer, parameter     :: n = 12
+        type(md_box)           :: box
         type(md_neighbor_list) :: neighbors
-        real(dp) :: vectors(3, 3), positions(3, n), fractions(3, n)
-        integer :: expected_pairs(2, n * (n - 1) / 2), expected_count
-        integer :: pair_index, first_atom, second_atom, atom
+        real(dp)               :: vectors(3, 3), positions(3, n), fractions(3, n)
+        integer                :: expected_pairs(2, n * (n - 1) / 2), expected_count
+        integer                :: pair_index, first_atom, second_atom, atom
 
         call make_test_triclinic_vectors(vectors)
         call box%new(vectors)
@@ -324,16 +324,16 @@ contains
     end subroutine test_triclinic_neighbor_list
 
     subroutine test_triclinic_system()
-        type(md_box) :: box
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system, translated_system
-        type(md_driver) :: driver
+        type(md_box)         :: box
+        type(force_field)    :: field
+        type(md_topology)    :: topology
+        type(md_system)      :: system, translated_system
+        type(md_driver)      :: driver
         type(md_observables) :: values, translated_values, initial_values, final_values
-        real(dp) :: vectors(3, 3), returned_vectors(3, 3), positions(3, 2), translated(3, 2)
-        real(dp) :: velocities(3, 2), displacement(3), expected_force(3), expected_energy
-        real(dp) :: position(3), velocity(3), force(3), translated_force(3), fractional(3)
-        character(len=1) :: atom_types(2)
+        real(dp)             :: vectors(3, 3), returned_vectors(3, 3), positions(3, 2), translated(3, 2)
+        real(dp)             :: velocities(3, 2), displacement(3), expected_force(3), expected_energy
+        real(dp)             :: position(3), velocity(3), force(3), translated_force(3), fractional(3)
+        character(len=1)     :: atom_types(2)
 
         call make_test_triclinic_vectors(vectors)
         call box%new(vectors)
@@ -393,16 +393,16 @@ contains
     end subroutine test_triclinic_system
 
     subroutine test_triclinic_constraints()
-        type(md_box) :: box
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(md_box)               :: box
+        type(force_field)          :: field
+        type(md_topology)          :: topology
+        type(md_system)            :: system
         type(md_constraint_result) :: result
-        real(dp) :: vectors(3, 3), positions(3, 2), velocities(3, 2), forces(3, 2), masses(2)
-        real(dp) :: corrections(3, 2), boltzmann_constant, displacement(3)
-        character(len=2) :: atom_names(2), atom_types(2), residue_names(2)
-        real(dp) :: charges(2), constraint_distance(1)
-        integer :: residue_ids(2), molecule_ids(2), constraint(2, 1), exclusion(2, 1)
+        real(dp)                   :: vectors(3, 3), positions(3, 2), velocities(3, 2), forces(3, 2), masses(2)
+        real(dp)                   :: corrections(3, 2), boltzmann_constant, displacement(3)
+        character(len=2)           :: atom_names(2), atom_types(2), residue_names(2)
+        real(dp)                   :: charges(2), constraint_distance(1)
+        integer                    :: residue_ids(2), molecule_ids(2), constraint(2, 1), exclusion(2, 1)
 
         call make_test_triclinic_vectors(vectors)
         call box%new(vectors)
@@ -451,8 +451,8 @@ contains
     subroutine brute_triclinic_image(displacement, vectors, image)
         real(dp), intent(in)  :: displacement(3), vectors(3, 3)
         real(dp), intent(out) :: image(3)
-        real(dp) :: candidate(3), distance2, best_distance2
-        integer :: ix, iy, iz
+        real(dp)              :: candidate(3), distance2, best_distance2
+        integer               :: ix, iy, iz
 
         best_distance2 = huge(1.0_dp)
         image = 0.0_dp
@@ -471,11 +471,11 @@ contains
     end subroutine brute_triclinic_image
 
     subroutine brute_triclinic_pairs(positions, box, radius, pairs, pair_count)
-        real(dp), intent(in) :: positions(:,:), radius
-        type(md_box), intent(in) :: box
-        integer, intent(out) :: pairs(:,:), pair_count
-        real(dp) :: displacement(3)
-        integer :: i, j
+        real(dp),     intent(in)  :: positions(:,:), radius
+        type(md_box), intent(in)  :: box
+        integer,      intent(out) :: pairs(:,:), pair_count
+        real(dp)                 :: displacement(3)
+        integer                  :: i, j
 
         pair_count = 0
         do i = 1, size(positions, 2) - 1
@@ -490,17 +490,17 @@ contains
     end subroutine brute_triclinic_pairs
 
     subroutine test_neighbor_force_equivalence()
-        integer, parameter :: n = 12
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        integer, parameter   :: n = 12
+        type(force_field)    :: field
+        type(md_topology)    :: topology
+        type(md_system)      :: system
         type(md_observables) :: values
-        real(dp) :: positions(3, n), velocities(3, n), charges(n)
-        real(dp) :: expected_forces(3, n), pair_force(3), coulomb_force(3), displacement(3)
-        real(dp) :: position(3), velocity(3), force(3), epsilon_lj, sigma_lj
-        real(dp) :: expected_lj, expected_coulomb, pair_energy, coulomb_energy, skin
-        character(len=1) :: atom_types(n)
-        integer :: type_ids(n), i, j, pair_count, rebuild_count, cell_count, expected_pairs
+        real(dp)             :: positions(3, n), velocities(3, n), charges(n)
+        real(dp)             :: expected_forces(3, n), pair_force(3), coulomb_force(3), displacement(3)
+        real(dp)             :: position(3), velocity(3), force(3), epsilon_lj, sigma_lj
+        real(dp)             :: expected_lj, expected_coulomb, pair_energy, coulomb_energy, skin
+        character(len=1)     :: atom_types(n)
+        integer              :: type_ids(n), i, j, pair_count, rebuild_count, cell_count, expected_pairs
 
         positions(:, 1) = [0.3_dp, 0.4_dp, 0.5_dp]
         positions(:, 2) = [9.2_dp, 0.6_dp, 0.8_dp]
@@ -570,10 +570,10 @@ contains
     end subroutine test_neighbor_force_equivalence
 
     subroutine brute_neighbor_pairs(positions, box_length, radius, pairs, pair_count)
-        real(dp), intent(in) :: positions(:,:), box_length, radius
-        integer, intent(out) :: pairs(:,:), pair_count
-        real(dp) :: displacement(3)
-        integer :: i, j
+        real(dp), intent(in)  :: positions(:,:), box_length, radius
+        integer,  intent(out) :: pairs(:,:), pair_count
+        real(dp)             :: displacement(3)
+        integer              :: i, j
 
         pair_count = 0
         do i = 1, size(positions, 2) - 1
@@ -589,13 +589,13 @@ contains
     end subroutine brute_neighbor_pairs
 
     subroutine test_shifted_force()
-        type(md_system) :: system
-        type(force_field) :: field
-        type(md_topology) :: topology
+        type(md_system)      :: system
+        type(force_field)    :: field
+        type(md_topology)    :: topology
         type(md_observables) :: values
-        real(dp) :: positions(3, 2), velocities(3, 2)
-        real(dp) :: position(3), velocity(3), force1(3), force2(3), expected_force(3), expected_potential
-        character(len=1) :: particle_types(2)
+        real(dp)             :: positions(3, 2), velocities(3, 2)
+        real(dp)             :: position(3), velocity(3), force1(3), force2(3), expected_force(3), expected_potential
+        character(len=1)     :: particle_types(2)
 
         positions = 0.0_dp
         velocities = 0.0_dp
@@ -633,14 +633,14 @@ contains
     end subroutine test_shifted_force
 
     subroutine test_ideal_gas_pressure()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(force_field)    :: field
+        type(md_topology)    :: topology
+        type(md_system)      :: system
         type(md_observables) :: values
-        character(len=1) :: atom_types(3)
-        real(dp) :: positions(3, 3), velocities(3, 3), masses(3), momentum(3), center_velocity(3)
-        real(dp) :: expected_kinetic_tensor(3, 3), thermal_velocity(3)
-        integer :: atom
+        character(len=1)     :: atom_types(3)
+        real(dp)             :: positions(3, 3), velocities(3, 3), masses(3), momentum(3), center_velocity(3)
+        real(dp)             :: expected_kinetic_tensor(3, 3), thermal_velocity(3)
+        integer              :: atom
 
         atom_types = ['A', 'B', 'A']
         masses = [1.0_dp, 2.0_dp, 1.0_dp]
@@ -683,18 +683,18 @@ contains
     end subroutine test_ideal_gas_pressure
 
     subroutine test_bonded_virial_gradient()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system, trial_system
+        type(force_field)    :: field
+        type(md_topology)    :: topology
+        type(md_system)      :: system, trial_system
         type(md_observables) :: values, trial_values
-        character(len=2) :: atom_names(4), atom_types(4), residue_names(4)
-        real(dp) :: positions(3, 4), velocities(3, 4), charges(4), plus_positions(3, 4)
-        real(dp) :: minus_positions(3, 4), plus_box(3, 3), minus_box(3, 3), deformation(3, 3)
-        real(dp) :: plus_energy, minus_energy, numerical_derivative
-        integer :: residue_ids(4), molecule_ids(4), bonds(2, 1), angles(3, 1)
-        integer :: dihedrals(4, 1), impropers(4, 1), exclusions(2, 6)
-        integer :: row, column, atom
-        real(dp), parameter :: step = 1.0e-6_dp
+        character(len=2)     :: atom_names(4), atom_types(4), residue_names(4)
+        real(dp)             :: positions(3, 4), velocities(3, 4), charges(4), plus_positions(3, 4)
+        real(dp)             :: minus_positions(3, 4), plus_box(3, 3), minus_box(3, 3), deformation(3, 3)
+        real(dp)             :: plus_energy, minus_energy, numerical_derivative
+        integer              :: residue_ids(4), molecule_ids(4), bonds(2, 1), angles(3, 1)
+        integer              :: dihedrals(4, 1), impropers(4, 1), exclusions(2, 6)
+        integer              :: row, column, atom
+        real(dp), parameter  :: step = 1.0e-6_dp
 
         call field%read('data/test_force_field.ff')
         atom_names = ['A1', 'B2', 'A3', 'B4']
@@ -763,18 +763,18 @@ contains
     end subroutine test_bonded_virial_gradient
 
     subroutine test_coulomb_reference()
-        type(md_system) :: system
-        type(force_field) :: field
-        type(md_topology) :: topology
+        type(md_system)      :: system
+        type(force_field)    :: field
+        type(md_topology)    :: topology
         type(md_observables) :: values
-        real(dp) :: positions(3, 2), velocities(3, 2), charges(2)
-        real(dp) :: plus_positions(3, 2), minus_positions(3, 2)
-        real(dp) :: position(3), velocity(3), force1(3), force2(3)
-        real(dp) :: coulomb_force(3), coulomb_energy, plus_energy, minus_energy
-        real(dp) :: numerical_force, actual_forces(3, 2)
-        character(len=2) :: atom_names(2), atom_types(2), residue_names(2)
-        integer :: residue_ids(2), molecule_ids(2), pair(2, 1), atom, component
-        real(dp), parameter :: step = 1.0e-6_dp
+        real(dp)             :: positions(3, 2), velocities(3, 2), charges(2)
+        real(dp)             :: plus_positions(3, 2), minus_positions(3, 2)
+        real(dp)             :: position(3), velocity(3), force1(3), force2(3)
+        real(dp)             :: coulomb_force(3), coulomb_energy, plus_energy, minus_energy
+        real(dp)             :: numerical_force, actual_forces(3, 2)
+        character(len=2)     :: atom_names(2), atom_types(2), residue_names(2)
+        integer              :: residue_ids(2), molecule_ids(2), pair(2, 1), atom, component
+        real(dp), parameter  :: step = 1.0e-6_dp
 
         positions = 0.0_dp
         velocities = 0.0_dp
@@ -835,27 +835,27 @@ contains
     end subroutine test_coulomb_reference
 
     subroutine test_pme_electrostatics()
-        type(md_box) :: box, trial_box
-        type(md_pme_solver) :: pme
-        type(md_system) :: system
-        type(md_driver) :: driver
-        type(force_field) :: field
-        type(md_topology) :: topology, scaled_topology
+        type(md_box)         :: box, trial_box
+        type(md_pme_solver)  :: pme
+        type(md_system)      :: system
+        type(md_driver)      :: driver
+        type(force_field)    :: field
+        type(md_topology)    :: topology, scaled_topology
         type(md_observables) :: values, final_values
-        character(len=2) :: atom_names(4), atom_types(4), residue_names(4)
-        real(dp) :: positions(3, 4), plus_positions(3, 4), minus_positions(3, 4)
-        real(dp) :: velocities(3, 4), charges(4), vectors(3, 3), trial_vectors(3, 3)
-        real(dp) :: reciprocal_forces(3, 4), trial_forces(3, 4), reciprocal_virial(3, 3)
-        real(dp) :: trial_virial(3, 3), reciprocal_energy, plus_energy, minus_energy
-        real(dp) :: scaled_energy, scaled_forces(3, 4), scaled_virial(3, 3)
-        real(dp) :: direct_energy, real_energy, numerical_force, deformation(3, 3)
-        real(dp) :: displacement(3), correction_force(3), correction_energy, distance
-        real(dp) :: alpha, configured_alpha, position(3), velocity(3), force(3)
-        integer :: residue_ids(4), molecule_ids(4), grid(3), configured_grid(3), pair14(2, 1)
-        integer :: atom, component
-        logical :: enabled
-        character(len=32) :: backend
-        real(dp), parameter :: step = 2.0e-6_dp
+        character(len=2)     :: atom_names(4), atom_types(4), residue_names(4)
+        real(dp)             :: positions(3, 4), plus_positions(3, 4), minus_positions(3, 4)
+        real(dp)             :: velocities(3, 4), charges(4), vectors(3, 3), trial_vectors(3, 3)
+        real(dp)             :: reciprocal_forces(3, 4), trial_forces(3, 4), reciprocal_virial(3, 3)
+        real(dp)             :: trial_virial(3, 3), reciprocal_energy, plus_energy, minus_energy
+        real(dp)             :: scaled_energy, scaled_forces(3, 4), scaled_virial(3, 3)
+        real(dp)             :: direct_energy, real_energy, numerical_force, deformation(3, 3)
+        real(dp)             :: displacement(3), correction_force(3), correction_energy, distance
+        real(dp)             :: alpha, configured_alpha, position(3), velocity(3), force(3)
+        integer              :: residue_ids(4), molecule_ids(4), grid(3), configured_grid(3), pair14(2, 1)
+        integer              :: atom, component
+        logical              :: enabled
+        character(len=32)    :: backend
+        real(dp), parameter  :: step = 2.0e-6_dp
 
         atom_names = ['A1', 'A2', 'A3', 'A4']
         atom_types = 'A'
@@ -972,12 +972,12 @@ contains
 
     real(dp) function direct_ewald_energy(positions, charges, box, cutoff, alpha, grid, &
             coulomb_constant)
-        real(dp), intent(in) :: positions(:,:), charges(:), cutoff, alpha, coulomb_constant
+        real(dp),     intent(in) :: positions(:,:), charges(:), cutoff, alpha, coulomb_constant
         type(md_box), intent(in) :: box
-        integer, intent(in) :: grid(3)
-        real(dp) :: vectors(3, 3), inverse(3, 3), reciprocal(3, 3), k_vector(3)
-        real(dp) :: phase, structure_real, structure_imag, k2, volume
-        integer :: raw1, raw2, raw3, mode(3), atom
+        integer,      intent(in) :: grid(3)
+        real(dp)                 :: vectors(3, 3), inverse(3, 3), reciprocal(3, 3), k_vector(3)
+        real(dp)                 :: phase, structure_real, structure_imag, k2, volume
+        integer                  :: raw1, raw2, raw3, mode(3), atom
 
         direct_ewald_energy = direct_ewald_real_energy(positions, charges, box, cutoff, &
             alpha, coulomb_constant)
@@ -1014,10 +1014,10 @@ contains
 
     real(dp) function direct_ewald_real_energy(positions, charges, box, cutoff, alpha, &
             coulomb_constant)
-        real(dp), intent(in) :: positions(:,:), charges(:), cutoff, alpha, coulomb_constant
+        real(dp),     intent(in) :: positions(:,:), charges(:), cutoff, alpha, coulomb_constant
         type(md_box), intent(in) :: box
-        real(dp) :: displacement(3), distance
-        integer :: i, j
+        real(dp)                 :: displacement(3), distance
+        integer                  :: i, j
 
         direct_ewald_real_energy = 0.0_dp
         do i = 1, size(charges) - 1
@@ -1034,7 +1034,7 @@ contains
 
     pure function inverse_matrix_reference(matrix) result(inverse)
         real(dp), intent(in) :: matrix(3, 3)
-        real(dp) :: inverse(3, 3), determinant
+        real(dp)             :: inverse(3, 3), determinant
 
         determinant = matrix(1, 1) * (matrix(2, 2) * matrix(3, 3) - &
             matrix(2, 3) * matrix(3, 2)) - matrix(1, 2) * &
@@ -1052,21 +1052,21 @@ contains
     end function inverse_matrix_reference
 
     subroutine test_monte_carlo_barostat()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
-        type(md_driver) :: driver
+        type(force_field)             :: field
+        type(md_topology)             :: topology
+        type(md_system)               :: system
+        type(md_driver)               :: driver
         type(md_monte_carlo_barostat) :: barostat
-        type(md_barostat_statistics) :: statistics
-        type(md_random_stream) :: reference_random
-        type(md_observables) :: initial_values, final_values
-        character(len=2) :: atom_names(2), atom_types(2), residue_names(2)
-        real(dp) :: positions(3, 2), velocities(3, 2), charges(2), vectors(3, 3)
-        real(dp) :: original_vectors(3, 3), scaled_vectors(3, 3)
-        real(dp) :: original_position(3), scaled_position(3), velocity(3), force(3)
-        real(dp) :: old_volume, expected_volume, logarithmic_change, first_uniform
-        integer :: residue_ids(2), molecule_ids(2)
-        logical :: attempted, accepted
+        type(md_barostat_statistics)  :: statistics
+        type(md_random_stream)        :: reference_random
+        type(md_observables)          :: initial_values, final_values
+        character(len=2)              :: atom_names(2), atom_types(2), residue_names(2)
+        real(dp)                      :: positions(3, 2), velocities(3, 2), charges(2), vectors(3, 3)
+        real(dp)                      :: original_vectors(3, 3), scaled_vectors(3, 3)
+        real(dp)                      :: original_position(3), scaled_position(3), velocity(3), force(3)
+        real(dp)                      :: old_volume, expected_volume, logarithmic_change, first_uniform
+        integer                       :: residue_ids(2), molecule_ids(2)
+        logical                       :: attempted, accepted
 
         atom_names = ['A1', 'A2']
         atom_types = 'A'
@@ -1160,12 +1160,12 @@ contains
     end subroutine test_monte_carlo_barostat
 
     subroutine test_minimum_image()
-        type(md_system) :: across_boundary, nearby
+        type(md_system)   :: across_boundary, nearby
         type(force_field) :: field
         type(md_topology) :: topology
-        real(dp) :: positions_a(3, 2), positions_b(3, 2), velocities(3, 2)
-        real(dp) :: position(3), velocity(3), force_a(3), force_b(3)
-        character(len=1) :: particle_types(2)
+        real(dp)          :: positions_a(3, 2), positions_b(3, 2), velocities(3, 2)
+        real(dp)          :: position(3), velocity(3), force_a(3), force_b(3)
+        character(len=1)  :: particle_types(2)
 
         positions_a = 0.0_dp
         positions_b = 0.0_dp
@@ -1191,15 +1191,15 @@ contains
     end subroutine test_minimum_image
 
     subroutine test_nonbonded_topology_scaling()
-        type(force_field) :: field
-        type(md_topology) :: full_topology, scaled_topology, excluded_topology
-        type(md_system) :: system
+        type(force_field)    :: field
+        type(md_topology)    :: full_topology, scaled_topology, excluded_topology
+        type(md_system)      :: system
         type(md_observables) :: full_values, scaled_values, excluded_values
-        character(len=2) :: atom_names(2), atom_types(2), residue_names(2)
-        real(dp) :: positions(3, 2), velocities(3, 2), charges(2)
-        real(dp) :: position(3), velocity(3), full_force(3), scaled_force(3), excluded_force(3)
-        real(dp) :: lj_force(3), coulomb_force(3), lj_energy, coulomb_energy
-        integer :: residue_ids(2), molecule_ids(2), pair(2, 1)
+        character(len=2)     :: atom_names(2), atom_types(2), residue_names(2)
+        real(dp)             :: positions(3, 2), velocities(3, 2), charges(2)
+        real(dp)             :: position(3), velocity(3), full_force(3), scaled_force(3), excluded_force(3)
+        real(dp)             :: lj_force(3), coulomb_force(3), lj_energy, coulomb_energy
+        integer              :: residue_ids(2), molecule_ids(2), pair(2, 1)
 
         call field%read('data/test_force_field.ff')
         atom_names = ['A1', 'A2']
@@ -1263,19 +1263,19 @@ contains
     end subroutine test_nonbonded_topology_scaling
 
     subroutine test_bonded_force_gradients()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(force_field)    :: field
+        type(md_topology)    :: topology
+        type(md_system)      :: system
         type(md_observables) :: values
-        character(len=2) :: atom_names(4), atom_types(4), residue_names(4)
-        real(dp) :: positions(3, 4), velocities(3, 4), charges(4)
-        real(dp) :: position(3), velocity(3), actual_force(3, 4), force(3)
-        real(dp) :: plus_positions(3, 4), minus_positions(3, 4), plus_energy, minus_energy
-        real(dp) :: numerical_force, total_force(3)
-        integer :: residue_ids(4), molecule_ids(4), bonds(2, 1), angles(3, 1)
-        integer :: dihedrals(4, 1), impropers(4, 1), exclusions(2, 6)
-        integer :: atom, component
-        real(dp), parameter :: step = 1.0e-6_dp
+        character(len=2)     :: atom_names(4), atom_types(4), residue_names(4)
+        real(dp)             :: positions(3, 4), velocities(3, 4), charges(4)
+        real(dp)             :: position(3), velocity(3), actual_force(3, 4), force(3)
+        real(dp)             :: plus_positions(3, 4), minus_positions(3, 4), plus_energy, minus_energy
+        real(dp)             :: numerical_force, total_force(3)
+        integer              :: residue_ids(4), molecule_ids(4), bonds(2, 1), angles(3, 1)
+        integer              :: dihedrals(4, 1), impropers(4, 1), exclusions(2, 6)
+        integer              :: atom, component
+        real(dp), parameter  :: step = 1.0e-6_dp
 
         call field%read('data/test_force_field.ff')
         atom_names = ['A1', 'B2', 'A3', 'B4']
@@ -1335,17 +1335,17 @@ contains
     end subroutine test_bonded_force_gradients
 
     subroutine test_minimizers()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
-        type(md_minimizer) :: minimizer
+        type(force_field)            :: field
+        type(md_topology)            :: topology
+        type(md_system)              :: system
+        type(md_minimizer)           :: minimizer
         type(md_minimization_result) :: result
-        type(md_observables) :: initial_values, final_values
+        type(md_observables)         :: initial_values, final_values
         character(len=18), parameter :: methods(2) = &
             ['steepest-descent  ', 'conjugate-gradient']
         real(dp) :: positions(3, 3), velocities(3, 3), force(3), position(3), velocity(3)
         real(dp) :: final_positions(3, 3), distance, maximum_force
-        integer :: method_index, atom
+        integer  :: method_index, atom
 
         call field%read('data/test_force_field.ff')
         call make_bond_minimization_topology(topology)
@@ -1394,12 +1394,12 @@ contains
     end subroutine test_minimizers
 
     subroutine test_driver_minimization()
-        type(md_driver) :: driver
-        type(md_topology) :: topology
+        type(md_driver)              :: driver
+        type(md_topology)            :: topology
         type(md_minimization_result) :: result
-        real(dp) :: positions(3, 3), velocities(3, 3), final_positions(3, 3)
-        real(dp) :: position(3), velocity(3), force(3), distance
-        integer :: atom
+        real(dp)                     :: positions(3, 3), velocities(3, 3), final_positions(3, 3)
+        real(dp)                     :: position(3), velocity(3), force(3), distance
+        integer                      :: atom
 
         call make_bond_minimization_topology(topology)
         call minimization_starting_positions(positions)
@@ -1425,9 +1425,9 @@ contains
 
     subroutine make_bond_minimization_topology(topology)
         type(md_topology), intent(inout) :: topology
-        character(len=2) :: atom_names(3), atom_types(3), residue_names(3)
-        real(dp) :: charges(3)
-        integer :: residue_ids(3), molecule_ids(3), bonds(2, 2), exclusions(2, 3)
+        character(len=2)                 :: atom_names(3), atom_types(3), residue_names(3)
+        real(dp)                         :: charges(3)
+        integer                          :: residue_ids(3), molecule_ids(3), bonds(2, 2), exclusions(2, 3)
 
         atom_names = ['A1', 'B2', 'A3']
         atom_types = ['A ', 'B ', 'A ']
@@ -1450,7 +1450,7 @@ contains
 
     subroutine test_random_stream()
         type(md_random_stream) :: first_stream, second_stream
-        real(dp) :: first_normal, second_normal
+        real(dp)               :: first_normal, second_normal
 
         call first_stream%new(1)
         call assert_close(first_stream%uniform(), 16807.0_dp / 2147483647.0_dp, &
@@ -1473,16 +1473,16 @@ contains
     end subroutine test_random_stream
 
     subroutine test_velocity_generation()
-        integer, parameter :: n = 8
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: first_system, second_system
+        integer, parameter          :: n = 8
+        type(force_field)           :: field
+        type(md_topology)           :: topology
+        type(md_system)             :: first_system, second_system
         type(md_velocity_generator) :: first_generator, second_generator
-        type(md_observables) :: values
-        character(len=1) :: atom_types(n)
-        real(dp) :: positions(3, n), velocities(3, n)
-        real(dp) :: position(3), first_velocity(3), second_velocity(3), force(3)
-        integer :: atom
+        type(md_observables)        :: values
+        character(len=1)            :: atom_types(n)
+        real(dp)                    :: positions(3, n), velocities(3, n)
+        real(dp)                    :: position(3), first_velocity(3), second_velocity(3), force(3)
+        integer                     :: atom
 
         atom_types = [('A', atom = 1, n)]
         atom_types(2:n:2) = 'B'
@@ -1520,19 +1520,19 @@ contains
     end subroutine test_velocity_generation
 
     subroutine test_langevin_step()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(force_field)            :: field
+        type(md_topology)            :: topology
+        type(md_system)              :: system
         type(md_langevin_integrator) :: integrator
-        type(md_random_stream) :: reference_random
-        character(len=2) :: atom_names(2), atom_types(2), residue_names(2)
-        real(dp) :: positions(3, 2), velocities(3, 2), expected_positions(3, 2)
-        real(dp) :: expected_velocities(3, 2), expected_forces(3, 2), masses(2), decay, random_scale
-        real(dp) :: position(3), velocity(3), force(3)
-        real(dp), parameter :: dt = 0.02_dp, temperature = 0.7_dp, friction = 1.5_dp
-        real(dp) :: charges(2)
-        integer :: residue_ids(2), molecule_ids(2), bond(2, 1), exclusion(2, 1)
-        integer :: atom, component
+        type(md_random_stream)       :: reference_random
+        character(len=2)             :: atom_names(2), atom_types(2), residue_names(2)
+        real(dp)                     :: positions(3, 2), velocities(3, 2), expected_positions(3, 2)
+        real(dp)                     :: expected_velocities(3, 2), expected_forces(3, 2), masses(2), decay, random_scale
+        real(dp)                     :: position(3), velocity(3), force(3)
+        real(dp), parameter          :: dt = 0.02_dp, temperature = 0.7_dp, friction = 1.5_dp
+        real(dp)                     :: charges(2)
+        integer                      :: residue_ids(2), molecule_ids(2), bond(2, 1), exclusion(2, 1)
+        integer                      :: atom, component
 
         positions(:, 1) = [2.0_dp, 2.1_dp, 2.2_dp]
         positions(:, 2) = [3.4_dp, 2.1_dp, 2.2_dp]
@@ -1597,7 +1597,7 @@ contains
     subroutine analytic_bond_forces(positions, box_length, equilibrium, force_constant, forces)
         real(dp), intent(in)  :: positions(3, 2), box_length, equilibrium, force_constant
         real(dp), intent(out) :: forces(3, 2)
-        real(dp) :: displacement(3), distance
+        real(dp)              :: displacement(3), distance
 
         displacement = positions(:, 1) - positions(:, 2)
         displacement = displacement - box_length * anint(displacement / box_length)
@@ -1607,15 +1607,15 @@ contains
     end subroutine analytic_bond_forces
 
     subroutine test_langevin_temperature()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(force_field)            :: field
+        type(md_topology)            :: topology
+        type(md_system)              :: system
         type(md_langevin_integrator) :: integrator
-        character(len=1) :: atom_types(2)
-        real(dp) :: positions(3, 2), velocities(3, 2), masses(2)
-        real(dp) :: position(3), velocity(3), force(3), accumulated_mass_velocity2, ratio
-        real(dp), parameter :: target = 0.8_dp, dt = 0.02_dp
-        integer :: step, atom
+        character(len=1)             :: atom_types(2)
+        real(dp)                     :: positions(3, 2), velocities(3, 2), masses(2)
+        real(dp)                     :: position(3), velocity(3), force(3), accumulated_mass_velocity2, ratio
+        real(dp), parameter          :: target = 0.8_dp, dt = 0.02_dp
+        integer                      :: step, atom
 
         positions(:, 1) = [2.0_dp, 2.0_dp, 2.0_dp]
         positions(:, 2) = [6.0_dp, 6.0_dp, 6.0_dp]
@@ -1648,11 +1648,11 @@ contains
     end subroutine test_langevin_temperature
 
     subroutine test_driver_thermal_policies()
-        type(md_driver) :: driver
-        type(md_topology) :: topology
+        type(md_driver)      :: driver
+        type(md_topology)    :: topology
         type(md_observables) :: values, initial_values, final_values
-        character(len=1) :: atom_types(3)
-        real(dp) :: positions(3, 3), velocities(3, 3)
+        character(len=1)     :: atom_types(3)
+        real(dp)             :: positions(3, 3), velocities(3, 3)
 
         atom_types = ['A', 'B', 'A']
         positions(:, 1) = [2.0_dp, 2.0_dp, 2.0_dp]
@@ -1678,12 +1678,12 @@ contains
     end subroutine test_driver_thermal_policies
 
     subroutine make_noninteracting_topology(type_names, topology)
-        character(len=*), intent(in) :: type_names(:)
+        character(len=*),  intent(in)    :: type_names(:)
         type(md_topology), intent(inout) :: topology
-        character(len=32), allocatable :: atom_names(:), residue_names(:)
-        real(dp), allocatable :: charges(:)
-        integer, allocatable :: residue_ids(:), molecule_ids(:), exclusions(:,:)
-        integer :: atom, other, pair, n
+        character(len=32), allocatable   :: atom_names(:), residue_names(:)
+        real(dp), allocatable            :: charges(:)
+        integer, allocatable             :: residue_ids(:), molecule_ids(:), exclusions(:,:)
+        integer                          :: atom, other, pair, n
 
         n = size(type_names)
         allocate(atom_names(n), residue_names(n), charges(n), residue_ids(n), molecule_ids(n))
@@ -1707,17 +1707,19 @@ contains
     end subroutine make_noninteracting_topology
 
     subroutine test_shake_rattle()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(force_field)               :: field
+        type(md_topology)               :: topology
+        type(md_system)                 :: system
         type(md_constrained_integrator) :: integrator
-        type(md_velocity_generator) :: generator
-        type(md_constraint_result) :: result
-        type(md_observables) :: values
-        real(dp) :: positions(3, 3), velocities(3, 3), forces(3, 3), masses(3), corrections(3, 3)
-        real(dp) :: boltzmann_constant, momentum_before(3), momentum_after(3), position(3), velocity(3), force(3)
-        real(dp) :: displacement(3)
-        integer :: atom, step
+        type(md_velocity_generator)     :: generator
+        type(md_constraint_result)      :: result
+        type(md_observables)            :: values
+        real(dp)                        :: positions(3, 3), velocities(3, 3), forces(3, 3), &
+            masses(3), corrections(3, 3)
+        real(dp)                        :: boltzmann_constant, momentum_before(3), momentum_after(3), &
+            position(3), velocity(3), force(3)
+        real(dp)                        :: displacement(3)
+        integer                         :: atom, step
 
         call field%read('data/test_force_field.ff')
         call make_chain_constraint_topology(topology)
@@ -1810,14 +1812,14 @@ contains
     end subroutine test_shake_rattle
 
     subroutine test_rigid_water_constraints()
-        type(force_field) :: field
-        type(md_topology) :: topology
-        type(md_system) :: system
+        type(force_field)               :: field
+        type(md_topology)               :: topology
+        type(md_system)                 :: system
         type(md_constrained_integrator) :: integrator
-        type(md_constraint_result) :: result
-        real(dp) :: positions(3, 3), velocities(3, 3), forces(3, 3), masses(3), corrections(3, 3)
-        real(dp) :: boltzmann_constant, displacement(3), position(3), velocity(3), force(3)
-        integer :: atom, step
+        type(md_constraint_result)      :: result
+        real(dp)                        :: positions(3, 3), velocities(3, 3), forces(3, 3), masses(3), corrections(3, 3)
+        real(dp)                        :: boltzmann_constant, displacement(3), position(3), velocity(3), force(3)
+        integer                         :: atom, step
 
         call field%read('data/test_force_field.ff')
         call make_rigid_water_topology(topology)
@@ -1879,12 +1881,12 @@ contains
     end subroutine test_rigid_water_constraints
 
     subroutine test_driver_constraints()
-        type(md_driver) :: driver
-        type(md_topology) :: topology
+        type(md_driver)      :: driver
+        type(md_topology)    :: topology
         type(md_observables) :: initial_values, final_values
-        real(dp) :: positions(3, 3), velocities(3, 3), position(3), velocity(3), force(3)
-        real(dp) :: final_positions(3, 3)
-        integer :: atom
+        real(dp)             :: positions(3, 3), velocities(3, 3), position(3), velocity(3), force(3)
+        real(dp)             :: final_positions(3, 3)
+        integer              :: atom
 
         call make_chain_constraint_topology(topology)
         positions(:, 1) = [4.0_dp, 4.0_dp, 4.0_dp]
@@ -1914,9 +1916,9 @@ contains
 
     subroutine make_chain_constraint_topology(topology)
         type(md_topology), intent(inout) :: topology
-        character(len=2) :: atom_names(3), atom_types(3), residue_names(3)
-        real(dp) :: charges(3), distances(2)
-        integer :: residue_ids(3), molecule_ids(3), bonds(2, 2), constraints(2, 2), exclusions(2, 3)
+        character(len=2)                 :: atom_names(3), atom_types(3), residue_names(3)
+        real(dp)                         :: charges(3), distances(2)
+        integer                          :: residue_ids(3), molecule_ids(3), bonds(2, 2), constraints(2, 2), exclusions(2, 3)
 
         atom_names = ['A1', 'B2', 'A3']
         atom_types = ['A ', 'B ', 'A ']
@@ -1935,9 +1937,9 @@ contains
 
     subroutine make_rigid_water_topology(topology)
         type(md_topology), intent(inout) :: topology
-        character(len=2) :: atom_names(3), atom_types(3), residue_names(3)
-        real(dp) :: charges(3), oh_distances(1), hh_distances(1)
-        integer :: residue_ids(3), molecule_ids(3), water(3, 1), angle(3, 1), exclusions(2, 3)
+        character(len=2)                 :: atom_names(3), atom_types(3), residue_names(3)
+        real(dp)                         :: charges(3), oh_distances(1), hh_distances(1)
+        integer                          :: residue_ids(3), molecule_ids(3), water(3, 1), angle(3, 1), exclusions(2, 3)
 
         atom_names = ['O ', 'H1', 'H2']
         atom_types = ['A ', 'B ', 'B ']
@@ -1957,7 +1959,7 @@ contains
 
     real(dp) function pair_distance(first, second, box_length)
         real(dp), intent(in) :: first(3), second(3), box_length
-        real(dp) :: displacement(3)
+        real(dp)             :: displacement(3)
         displacement = first - second
         displacement = displacement - box_length * anint(displacement / box_length)
         pair_distance = sqrt(sum(displacement**2))
@@ -1965,21 +1967,21 @@ contains
 
     subroutine test_structure_io()
         character(len=*), parameter :: coordinate_file = 'test_md_coordinates.tmp'
-        character(len=*), parameter :: position_file = 'test_md_positions.tmp'
-        character(len=*), parameter :: topology_file = 'test_md_topology.tmp'
-        type(md_topology) :: source_topology, loaded_topology
-        type(md_driver) :: driver
-        character(len=2) :: atom_names(8), atom_types(8), residue_names(8)
-        character(len=32) :: atom_name, atom_type, residue_name
-        real(dp) :: charges(8), positions(3, 8), velocities(3, 8), vectors(3, 3)
-        real(dp), allocatable :: loaded_positions(:,:), loaded_velocities(:,:)
-        real(dp) :: loaded_vectors(3, 3), charge, lj_scale, coulomb_scale
-        real(dp) :: distance, oh_distance, hh_distance, position(3), velocity(3), force(3)
-        integer :: residue_ids(8), molecule_ids(8), bonds(2, 3), angle(3, 1)
-        integer :: dihedral(4, 1), improper(4, 1), exclusions(2, 2), pairs14(2, 1)
-        integer :: constraints(2, 1), rigid_water(3, 1), atoms2(2), atoms3(3), atoms4(4)
-        integer :: residue_id, molecule_id, atom
-        logical :: has_velocities
+        character(len=*), parameter :: position_file   = 'test_md_positions.tmp'
+        character(len=*), parameter :: topology_file   = 'test_md_topology.tmp'
+        type(md_topology)           :: source_topology, loaded_topology
+        type(md_driver)             :: driver
+        character(len=2)            :: atom_names(8), atom_types(8), residue_names(8)
+        character(len=32)           :: atom_name, atom_type, residue_name
+        real(dp)                    :: charges(8), positions(3, 8), velocities(3, 8), vectors(3, 3)
+        real(dp), allocatable       :: loaded_positions(:,:), loaded_velocities(:,:)
+        real(dp)                    :: loaded_vectors(3, 3), charge, lj_scale, coulomb_scale
+        real(dp)                    :: distance, oh_distance, hh_distance, position(3), velocity(3), force(3)
+        integer                     :: residue_ids(8), molecule_ids(8), bonds(2, 3), angle(3, 1)
+        integer                     :: dihedral(4, 1), improper(4, 1), exclusions(2, 2), pairs14(2, 1)
+        integer                     :: constraints(2, 1), rigid_water(3, 1), atoms2(2), atoms3(3), atoms4(4)
+        integer                     :: residue_id, molecule_id, atom
+        logical                     :: has_velocities
 
         atom_names = ['A1', 'B2', 'A3', 'B4', 'A5', 'O6', 'H7', 'H8']
         atom_types = ['A ', 'B ', 'A ', 'B ', 'A ', 'A ', 'B ', 'B ']
@@ -2083,17 +2085,17 @@ contains
 
     subroutine test_trajectory_io()
         character(len=*), parameter :: filename = 'test_md_trajectory.tmp'
-        type(md_driver) :: driver
-        type(md_topology) :: topology
-        type(md_trajectory_reader) :: reader
-        type(md_trajectory_frame) :: frame
-        type(md_observables) :: initial_values, final_values
-        character(len=1) :: atom_types(2)
-        real(dp) :: positions(3, 2), velocities(3, 2), vectors(3, 3)
-        real(dp) :: last_positions(3, 2), position(3), velocity(3), force(3)
-        integer, parameter :: expected_steps(4) = [0, 2, 4, 5]
-        integer :: frame_count, atom
-        logical :: has_frame
+        type(md_driver)             :: driver
+        type(md_topology)           :: topology
+        type(md_trajectory_reader)  :: reader
+        type(md_trajectory_frame)   :: frame
+        type(md_observables)        :: initial_values, final_values
+        character(len=1)            :: atom_types(2)
+        real(dp)                    :: positions(3, 2), velocities(3, 2), vectors(3, 3)
+        real(dp)                    :: last_positions(3, 2), position(3), velocity(3), force(3)
+        integer, parameter          :: expected_steps(4) = [0, 2, 4, 5]
+        integer                     :: frame_count, atom
+        logical                     :: has_frame
 
         call make_test_triclinic_vectors(vectors)
         atom_types = ['A', 'B']
@@ -2147,14 +2149,14 @@ contains
 
     subroutine test_checkpoint_restart()
         character(len=*), parameter :: filename = 'test_md_checkpoint.tmp'
-        type(md_driver) :: continuous_driver, first_driver, resumed_driver
-        type(md_topology) :: topology
-        type(md_observables) :: initial_values, continuous_values, first_values, resumed_values
-        character(len=1) :: atom_types(2)
-        real(dp) :: positions(3, 2), velocities(3, 2), vectors(3, 3)
-        real(dp) :: continuous_position(3), continuous_velocity(3), continuous_force(3)
-        real(dp) :: resumed_position(3), resumed_velocity(3), resumed_force(3), time
-        integer :: atom, step
+        type(md_driver)             :: continuous_driver, first_driver, resumed_driver
+        type(md_topology)           :: topology
+        type(md_observables)        :: initial_values, continuous_values, first_values, resumed_values
+        character(len=1)            :: atom_types(2)
+        real(dp)                    :: positions(3, 2), velocities(3, 2), vectors(3, 3)
+        real(dp)                    :: continuous_position(3), continuous_velocity(3), continuous_force(3)
+        real(dp)                    :: resumed_position(3), resumed_velocity(3), resumed_force(3), time
+        integer                     :: atom, step
 
         call make_test_triclinic_vectors(vectors)
         atom_types = ['A', 'B']
@@ -2207,20 +2209,20 @@ contains
 
     subroutine delete_test_file(filename)
         character(len=*), intent(in) :: filename
-        integer :: unit, ios
+        integer                      :: unit, ios
 
         open(newunit=unit, file=filename, status='old', iostat=ios)
         if (ios == 0) close(unit, status='delete')
     end subroutine delete_test_file
 
     subroutine potential_energy(positions, topology, field, energy)
-        real(dp), intent(in)          :: positions(:,:)
-        type(md_topology), intent(in) :: topology
-        type(force_field), intent(in) :: field
-        real(dp), intent(out)         :: energy
-        type(md_system) :: system
-        type(md_observables) :: values
-        real(dp) :: velocities(size(positions, 1), size(positions, 2))
+        real(dp),          intent(in)  :: positions(:,:)
+        type(md_topology), intent(in)  :: topology
+        type(force_field), intent(in)  :: field
+        real(dp),          intent(out) :: energy
+        type(md_system)               :: system
+        type(md_observables)          :: values
+        real(dp)                      :: velocities(size(positions, 1), size(positions, 2))
 
         velocities = 0.0_dp
         call system%new(positions, velocities, 20.0_dp, topology, field)
@@ -2230,17 +2232,17 @@ contains
     end subroutine potential_energy
 
     subroutine test_velocity_verlet_step()
-        type(md_system) :: system
-        type(force_field) :: field
-        type(md_topology) :: topology
+        type(md_system)     :: system
+        type(force_field)   :: field
+        type(md_topology)   :: topology
         real(dp), parameter :: dt = 0.003_dp, box = 8.0_dp, cutoff = 3.0_dp
-        real(dp) :: positions(3, 2), velocities(3, 2), masses(2), epsilon_lj, sigma_lj
-        real(dp) :: expected_positions(3, 2), expected_velocities(3, 2)
-        real(dp) :: old_force(3), new_force(3), potential
-        real(dp) :: position(3), velocity(3), force(3), displacement(3)
-        integer :: i
-        integer :: particle_type_ids(2)
-        character(len=1) :: particle_types(2)
+        real(dp)            :: positions(3, 2), velocities(3, 2), masses(2), epsilon_lj, sigma_lj
+        real(dp)            :: expected_positions(3, 2), expected_velocities(3, 2)
+        real(dp)            :: old_force(3), new_force(3), potential
+        real(dp)            :: position(3), velocity(3), force(3), displacement(3)
+        integer             :: i
+        integer             :: particle_type_ids(2)
+        character(len=1)    :: particle_types(2)
 
         positions = 0.0_dp
         velocities = 0.0_dp
@@ -2285,15 +2287,15 @@ contains
     end subroutine test_velocity_verlet_step
 
     subroutine test_driver_conservation()
-        type(md_driver) :: driver
-        type(md_topology) :: topology
+        type(md_driver)      :: driver
+        type(md_topology)    :: topology
         type(md_observables) :: initial_values, final_values
-        real(dp), parameter :: box = 6.0_dp
-        real(dp) :: positions(3, 8), velocities(3, 8)
-        real(dp) :: position(3), velocity(3), force(3), mean_velocity(3), relative_drift
-        real(dp) :: neighbor_skin
-        character(len=2) :: particle_types(8)
-        integer :: i, ix, iy, iz, pair_count, rebuild_count, cell_count
+        real(dp), parameter  :: box = 6.0_dp
+        real(dp)             :: positions(3, 8), velocities(3, 8)
+        real(dp)             :: position(3), velocity(3), force(3), mean_velocity(3), relative_drift
+        real(dp)             :: neighbor_skin
+        character(len=2)     :: particle_types(8)
+        integer              :: i, ix, iy, iz, pair_count, rebuild_count, cell_count
 
         i = 0
         do iz = 0, 1
@@ -2342,13 +2344,13 @@ contains
     end subroutine test_driver_conservation
 
     subroutine make_atomic_topology(type_names, topology, charge_values)
-        character(len=*), intent(in) :: type_names(:)
-        type(md_topology), intent(inout) :: topology
-        real(dp), intent(in), optional :: charge_values(:)
-        character(len=32), allocatable :: atom_names(:), residue_names(:)
-        real(dp), allocatable :: charges(:)
-        integer, allocatable :: residue_ids(:), molecule_ids(:)
-        integer :: i, n
+        character(len=*),  intent(in)           :: type_names(:)
+        type(md_topology), intent(inout)        :: topology
+        real(dp),          optional, intent(in) :: charge_values(:)
+        character(len=32), allocatable   :: atom_names(:), residue_names(:)
+        real(dp), allocatable            :: charges(:)
+        integer, allocatable             :: residue_ids(:), molecule_ids(:)
+        integer                          :: i, n
 
         n = size(type_names)
         allocate(atom_names(n), residue_names(n), charges(n), residue_ids(n), molecule_ids(n))
@@ -2369,8 +2371,8 @@ contains
     subroutine analytic_pair(displacement, cutoff, epsilon_lj, sigma_lj, force, potential)
         real(dp), intent(in)  :: displacement(3), cutoff, epsilon_lj, sigma_lj
         real(dp), intent(out) :: force(3), potential
-        real(dp) :: r2, r, sr2, sr6, sr12, src2, src6, src12
-        real(dp) :: potential_cutoff, force_cutoff, force_magnitude
+        real(dp)              :: r2, r, sr2, sr6, sr12, src2, src6, src12
+        real(dp)              :: potential_cutoff, force_cutoff, force_magnitude
 
         r2 = sum(displacement**2)
         r = sqrt(r2)
@@ -2390,7 +2392,7 @@ contains
     subroutine analytic_coulomb(displacement, cutoff, prefactor, force, potential)
         real(dp), intent(in)  :: displacement(3), cutoff, prefactor
         real(dp), intent(out) :: force(3), potential
-        real(dp) :: r, force_magnitude, force_cutoff
+        real(dp)              :: r, force_magnitude, force_cutoff
 
         r = sqrt(sum(displacement**2))
         force_cutoff = prefactor / cutoff**2
@@ -2400,7 +2402,7 @@ contains
     end subroutine analytic_coulomb
 
     subroutine assert_close(actual, expected, tolerance, label)
-        real(dp), intent(in)       :: actual, expected, tolerance
+        real(dp),         intent(in) :: actual, expected, tolerance
         character(len=*), intent(in) :: label
 
         if (abs(actual - expected) > tolerance) then
@@ -2411,7 +2413,7 @@ contains
     end subroutine assert_close
 
     subroutine assert_vector_close(actual, expected, tolerance, label)
-        real(dp), intent(in)         :: actual(3), expected(3), tolerance
+        real(dp),         intent(in) :: actual(3), expected(3), tolerance
         character(len=*), intent(in) :: label
 
         if (maxval(abs(actual - expected)) > tolerance) then
@@ -2423,7 +2425,7 @@ contains
     end subroutine assert_vector_close
 
     subroutine assert_matrix_close(actual, expected, tolerance, label)
-        real(dp), intent(in)         :: actual(3, 3), expected(3, 3), tolerance
+        real(dp),         intent(in) :: actual(3, 3), expected(3, 3), tolerance
         character(len=*), intent(in) :: label
 
         if (maxval(abs(actual - expected)) > tolerance) then
@@ -2436,8 +2438,8 @@ contains
 
     pure function outer_product_reference(first, second) result(product)
         real(dp), intent(in) :: first(3), second(3)
-        real(dp) :: product(3, 3)
-        integer :: i, j
+        real(dp)             :: product(3, 3)
+        integer              :: i, j
 
         do j = 1, 3
             do i = 1, 3
@@ -2447,7 +2449,7 @@ contains
     end function outer_product_reference
 
     subroutine assert_true(condition, label)
-        logical, intent(in)          :: condition
+        logical,          intent(in) :: condition
         character(len=*), intent(in) :: label
 
         if (.not. condition) then

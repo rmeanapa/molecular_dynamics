@@ -1,8 +1,8 @@
 module md_thermal_module
-    use md_kinds, only: dp
-    use md_random_module, only: md_random_stream
+    use md_kinds,                    only: dp
+    use md_random_module,            only: md_random_stream
     use md_constraint_solver_module, only: md_constraint_result
-    use md_system_module, only: md_system
+    use md_system_module,            only: md_system
     implicit none
     private
 
@@ -10,11 +10,11 @@ module md_thermal_module
 
     type :: md_velocity_generator
         private
-        real(dp) :: target_temperature = 0.0_dp
-        logical :: remove_center_of_mass = .true.
-        logical :: exact_temperature = .false.
+        real(dp)               :: target_temperature    = 0.0_dp
+        logical                :: remove_center_of_mass = .true.
+        logical                :: exact_temperature     = .false.
         type(md_random_stream) :: random
-        logical :: is_constructed = .false.
+        logical                :: is_constructed = .false.
     contains
         procedure :: new   => velocity_generator_new
         procedure :: apply => velocity_generator_apply
@@ -23,10 +23,10 @@ module md_thermal_module
 
     type :: md_langevin_integrator
         private
-        real(dp) :: target_temperature = 0.0_dp
-        real(dp) :: friction = 0.0_dp
+        real(dp)               :: target_temperature = 0.0_dp
+        real(dp)               :: friction           = 0.0_dp
         type(md_random_stream) :: random
-        logical :: is_constructed = .false.
+        logical                :: is_constructed = .false.
     contains
         procedure :: new  => langevin_new
         procedure :: step => langevin_step
@@ -37,10 +37,10 @@ contains
 
     subroutine velocity_generator_new(self, temperature, seed, remove_center_of_mass, &
             exact_temperature)
-        class(md_velocity_generator), intent(inout) :: self
-        real(dp), intent(in)                         :: temperature
-        integer, intent(in)                          :: seed
-        logical, intent(in), optional                :: remove_center_of_mass, exact_temperature
+        class(md_velocity_generator), intent(inout)        :: self
+        real(dp),                     intent(in)           :: temperature
+        integer,                      intent(in)           :: seed
+        logical,                      optional, intent(in) :: remove_center_of_mass, exact_temperature
 
         call self%kill()
         if (temperature < 0.0_dp) error stop 'velocity-generation temperature must be non-negative'
@@ -55,12 +55,12 @@ contains
 
     subroutine velocity_generator_apply(self, system)
         class(md_velocity_generator), intent(inout) :: self
-        type(md_system), intent(inout)               :: system
-        real(dp), allocatable :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
-        real(dp), allocatable :: corrections(:,:)
-        real(dp) :: boltzmann_constant, momentum(3), total_mass, kinetic_energy, scale
-        integer :: atom, component, degrees_of_freedom, n
-        type(md_constraint_result) :: constraint_result
+        type(md_system),              intent(inout) :: system
+        real(dp), allocatable                       :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp), allocatable                       :: corrections(:,:)
+        real(dp)                                    :: boltzmann_constant, momentum(3), total_mass, kinetic_energy, scale
+        integer                                     :: atom, component, degrees_of_freedom, n
+        type(md_constraint_result)                  :: constraint_result
 
         if (.not. self%is_constructed) error stop 'velocity generator is not constructed'
         n = system%size()
@@ -127,8 +127,8 @@ contains
 
     subroutine langevin_new(self, temperature, friction, seed)
         class(md_langevin_integrator), intent(inout) :: self
-        real(dp), intent(in)                          :: temperature, friction
-        integer, intent(in)                           :: seed
+        real(dp),                      intent(in)    :: temperature, friction
+        integer,                       intent(in)    :: seed
 
         call self%kill()
         if (temperature < 0.0_dp) error stop 'Langevin temperature must be non-negative'
@@ -141,11 +141,11 @@ contains
 
     subroutine langevin_step(self, system, dt)
         class(md_langevin_integrator), intent(inout) :: self
-        type(md_system), intent(inout)                :: system
-        real(dp), intent(in)                          :: dt
-        real(dp), allocatable :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
-        real(dp) :: boltzmann_constant, decay, random_scale
-        integer :: atom, component, n
+        type(md_system),               intent(inout) :: system
+        real(dp),                      intent(in)    :: dt
+        real(dp), allocatable                        :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp)                                     :: boltzmann_constant, decay, random_scale
+        integer                                      :: atom, component, n
 
         if (.not. self%is_constructed) error stop 'Langevin integrator is not constructed'
         if (dt <= 0.0_dp) error stop 'Langevin timestep must be positive'

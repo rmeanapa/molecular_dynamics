@@ -1,5 +1,5 @@
 module md_neighbor_list_module
-    use md_kinds, only: dp
+    use md_kinds,      only: dp
     use md_box_module, only: md_box
     implicit none
     private
@@ -8,28 +8,28 @@ module md_neighbor_list_module
 
     type :: md_neighbor_list
         private
-        integer :: n_atoms = 0
-        integer :: n_pairs = 0
-        integer :: n_cells(3) = 0
-        integer :: rebuilds = 0
-        type(md_box) :: box
-        real(dp) :: cutoff = 0.0_dp
-        real(dp) :: skin_distance = 0.0_dp
+        integer               :: n_atoms    = 0
+        integer               :: n_pairs    = 0
+        integer               :: n_cells(3) = 0
+        integer               :: rebuilds   = 0
+        type(md_box)          :: box
+        real(dp)              :: cutoff        = 0.0_dp
+        real(dp)              :: skin_distance = 0.0_dp
         real(dp), allocatable :: reference_positions(:,:)
-        integer, allocatable :: pairs(:,:)
-        logical :: is_constructed = .false.
+        integer, allocatable  :: pairs(:,:)
+        logical               :: is_constructed = .false.
     contains
         procedure, private :: new_cubic => neighbor_list_new_cubic
-        procedure, private :: new_box => neighbor_list_new_box
+        procedure, private :: new_box   => neighbor_list_new_box
         generic :: new => new_cubic, new_box
-        procedure :: update        => neighbor_list_update
-        procedure :: pair_count    => neighbor_list_pair_count
-        procedure :: pair          => neighbor_list_pair
-        procedure :: rebuild_count => neighbor_list_rebuild_count
-        procedure :: cell_count    => neighbor_list_cell_count
-        procedure :: skin          => neighbor_list_skin
-        procedure :: kill          => neighbor_list_kill
-        procedure, private :: build => neighbor_list_build
+        procedure          :: update        => neighbor_list_update
+        procedure          :: pair_count    => neighbor_list_pair_count
+        procedure          :: pair          => neighbor_list_pair
+        procedure          :: rebuild_count => neighbor_list_rebuild_count
+        procedure          :: cell_count    => neighbor_list_cell_count
+        procedure          :: skin          => neighbor_list_skin
+        procedure          :: kill          => neighbor_list_kill
+        procedure, private :: build         => neighbor_list_build
         final :: neighbor_list_finalize
     end type md_neighbor_list
 
@@ -37,7 +37,7 @@ contains
 
     subroutine neighbor_list_new_cubic(self, positions, box_length, cutoff, skin)
         class(md_neighbor_list), intent(inout) :: self
-        real(dp), intent(in)                    :: positions(:,:), box_length, cutoff, skin
+        real(dp),                intent(in)    :: positions(:,:), box_length, cutoff, skin
 
         type(md_box) :: box
 
@@ -47,10 +47,10 @@ contains
 
     subroutine neighbor_list_new_box(self, positions, box, cutoff, skin)
         class(md_neighbor_list), intent(inout) :: self
-        real(dp), intent(in)                    :: positions(:,:), cutoff, skin
-        type(md_box), intent(in)                :: box
-        integer :: direction
-        real(dp) :: minimum_height
+        real(dp),                intent(in)    :: positions(:,:), cutoff, skin
+        type(md_box),            intent(in)    :: box
+        integer                                :: direction
+        real(dp)                               :: minimum_height
 
         call self%kill()
         if (size(positions, 1) /= 3 .or. size(positions, 2) < 2) then
@@ -76,12 +76,12 @@ contains
     end subroutine neighbor_list_new_box
 
     subroutine neighbor_list_update(self, positions, rebuilt)
-        class(md_neighbor_list), intent(inout) :: self
-        real(dp), intent(in)                    :: positions(:,:)
-        logical, intent(out), optional          :: rebuilt
-        real(dp) :: displacement(3), threshold2
-        integer :: i
-        logical :: must_rebuild
+        class(md_neighbor_list), intent(inout)         :: self
+        real(dp),                intent(in)            :: positions(:,:)
+        logical,                 optional, intent(out) :: rebuilt
+        real(dp)                               :: displacement(3), threshold2
+        integer                                :: i
+        logical                                :: must_rebuild
 
         if (.not. self%is_constructed) error stop 'neighbor list is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n_atoms) then
@@ -103,12 +103,12 @@ contains
 
     subroutine neighbor_list_build(self, positions)
         class(md_neighbor_list), intent(inout) :: self
-        real(dp), intent(in)                    :: positions(:,:)
-        integer, allocatable :: head(:), next_atom(:), candidate_atoms(:), work_pairs(:,:)
-        integer, allocatable :: exact_pairs(:,:)
-        integer :: atom, other, cell, neighbor_cells(27), n_neighbor_cells
-        integer :: candidates, capacity, pair_total, neighbor_index, candidate_index
-        real(dp) :: displacement(3), list_radius2
+        real(dp),                intent(in)    :: positions(:,:)
+        integer, allocatable                   :: head(:), next_atom(:), candidate_atoms(:), work_pairs(:,:)
+        integer, allocatable                   :: exact_pairs(:,:)
+        integer                                :: atom, other, cell, neighbor_cells(27), n_neighbor_cells
+        integer                                :: candidates, capacity, pair_total, neighbor_index, candidate_index
+        real(dp)                               :: displacement(3), list_radius2
 
         allocate(head(product(self%n_cells)), next_atom(self%n_atoms), &
             candidate_atoms(self%n_atoms))
@@ -161,7 +161,7 @@ contains
         integer, allocatable, intent(inout) :: pairs(:,:)
         integer, intent(inout)              :: capacity, pair_total
         integer, intent(in)                 :: first_atom, second_atom
-        integer, allocatable :: grown(:,:)
+        integer, allocatable                :: grown(:,:)
 
         if (pair_total == capacity) then
             allocate(grown(2, 2 * capacity))
@@ -176,7 +176,7 @@ contains
     subroutine surrounding_cells(center, cells_per_direction, cells, count)
         integer, intent(in)  :: center, cells_per_direction(3)
         integer, intent(out) :: cells(27), count
-        integer :: center_coordinates(3), coordinates(3), dx, dy, dz, candidate
+        integer              :: center_coordinates(3), coordinates(3), dx, dy, dz, candidate
 
         call cell_coordinates(center, cells_per_direction, center_coordinates)
         count = 0
@@ -195,11 +195,11 @@ contains
     end subroutine surrounding_cells
 
     integer function position_cell(position, box, cells_per_direction)
-        real(dp), intent(in)   :: position(3)
+        real(dp),     intent(in) :: position(3)
         type(md_box), intent(in) :: box
-        integer, intent(in)    :: cells_per_direction(3)
-        integer :: coordinates(3)
-        real(dp) :: fractional(3)
+        integer,      intent(in) :: cells_per_direction(3)
+        integer                  :: coordinates(3)
+        real(dp)                 :: fractional(3)
 
         fractional = modulo(box%fractional_coordinates(position), 1.0_dp)
         coordinates = min(cells_per_direction - 1, &
@@ -216,7 +216,7 @@ contains
     subroutine cell_coordinates(cell, cells_per_direction, coordinates)
         integer, intent(in)  :: cell, cells_per_direction(3)
         integer, intent(out) :: coordinates(3)
-        integer :: value
+        integer              :: value
 
         value = cell - 1
         coordinates(1) = modulo(value, cells_per_direction(1))
@@ -228,7 +228,7 @@ contains
     subroutine sort_integers(values, count)
         integer, intent(inout) :: values(:)
         integer, intent(in)    :: count
-        integer :: i, j, value
+        integer                :: i, j, value
 
         do i = 2, count
             value = values(i)
@@ -248,9 +248,9 @@ contains
     end function neighbor_list_pair_count
 
     subroutine neighbor_list_pair(self, index, first_atom, second_atom)
-        class(md_neighbor_list), intent(in) :: self
-        integer, intent(in)                 :: index
-        integer, intent(out)                :: first_atom, second_atom
+        class(md_neighbor_list), intent(in)  :: self
+        integer,                 intent(in)  :: index
+        integer,                 intent(out) :: first_atom, second_atom
 
         if (.not. self%is_constructed) error stop 'neighbor list is not constructed'
         if (index < 1 .or. index > self%n_pairs) error stop 'neighbor-list pair index is out of range'

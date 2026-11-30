@@ -1,7 +1,7 @@
 module md_io_module
     use, intrinsic :: iso_fortran_env, only: error_unit
-    use md_kinds, only: dp
-    use md_system_module, only: md_observables, md_system
+    use md_kinds,                      only: dp
+    use md_system_module,              only: md_observables, md_system
     implicit none
     private
 
@@ -11,19 +11,19 @@ module md_io_module
     public :: read_checkpoint, write_checkpoint
 
     type :: md_trajectory_frame
-        integer :: step = 0
-        real(dp) :: time = 0.0_dp
-        real(dp) :: box_vectors(3, 3) = 0.0_dp
+        integer               :: step              = 0
+        real(dp)              :: time              = 0.0_dp
+        real(dp)              :: box_vectors(3, 3) = 0.0_dp
         real(dp), allocatable :: positions(:,:)
         real(dp), allocatable :: velocities(:,:)
-        type(md_observables) :: observables
+        type(md_observables)  :: observables
     contains
         procedure :: kill => trajectory_frame_kill
     end type md_trajectory_frame
 
     type :: md_trajectory_writer
         private
-        integer :: unit = 0
+        integer :: unit    = 0
         logical :: is_open = .false.
     contains
         procedure :: open        => trajectory_writer_open
@@ -34,7 +34,7 @@ module md_io_module
 
     type :: md_trajectory_reader
         private
-        integer :: unit = 0
+        integer :: unit    = 0
         logical :: is_open = .false.
     contains
         procedure :: open      => trajectory_reader_open
@@ -47,8 +47,8 @@ contains
 
     subroutine trajectory_writer_open(self, filename)
         class(md_trajectory_writer), intent(inout) :: self
-        character(len=*), intent(in)               :: filename
-        integer :: ios
+        character(len=*),            intent(in)    :: filename
+        integer                                    :: ios
 
         call self%close()
         open(newunit=self%unit, file=filename, status='replace', action='write', &
@@ -60,13 +60,13 @@ contains
 
     subroutine trajectory_writer_write_frame(self, system, step, time, observables)
         class(md_trajectory_writer), intent(inout) :: self
-        type(md_system), intent(in)                 :: system
-        integer, intent(in)                         :: step
-        real(dp), intent(in)                        :: time
-        type(md_observables), intent(in)            :: observables
-        real(dp), allocatable :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
-        real(dp) :: boltzmann_constant, box_vectors(3, 3)
-        integer :: atom, row, n
+        type(md_system),             intent(in)    :: system
+        integer,                     intent(in)    :: step
+        real(dp),                    intent(in)    :: time
+        type(md_observables),        intent(in)    :: observables
+        real(dp), allocatable                      :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp)                                   :: boltzmann_constant, box_vectors(3, 3)
+        integer                                    :: atom, row, n
 
         if (.not. self%is_open) error stop 'trajectory writer is not open'
         if (step < 0 .or. time < 0.0_dp) error stop 'trajectory step and time must be non-negative'
@@ -114,9 +114,9 @@ contains
 
     subroutine trajectory_reader_open(self, filename)
         class(md_trajectory_reader), intent(inout) :: self
-        character(len=*), intent(in)               :: filename
-        character(len=token_length) :: label
-        integer :: ios, version
+        character(len=*),            intent(in)    :: filename
+        character(len=token_length)                :: label
+        integer                                    :: ios, version
 
         call self%close()
         open(newunit=self%unit, file=filename, status='old', action='read', &
@@ -131,10 +131,10 @@ contains
 
     subroutine trajectory_reader_read_next(self, frame, has_frame)
         class(md_trajectory_reader), intent(inout) :: self
-        type(md_trajectory_frame), intent(inout)   :: frame
-        logical, intent(out)                       :: has_frame
-        character(len=token_length) :: label, pressure_units
-        integer :: ios, atom, atom_index, row, n
+        type(md_trajectory_frame),   intent(inout) :: frame
+        logical,                     intent(out)   :: has_frame
+        character(len=token_length)                :: label, pressure_units
+        integer                                    :: ios, atom, atom_index, row, n
 
         if (.not. self%is_open) error stop 'trajectory reader is not open'
         call frame%kill()
@@ -205,10 +205,10 @@ contains
     end subroutine trajectory_frame_kill
 
     subroutine write_tensor(unit, label, tensor)
-        integer, intent(in)          :: unit
+        integer,          intent(in) :: unit
         character(len=*), intent(in) :: label
-        real(dp), intent(in)         :: tensor(3, 3)
-        integer :: row
+        real(dp),         intent(in) :: tensor(3, 3)
+        integer                      :: row
 
         write(unit, '(A)') trim(label)
         do row = 1, 3
@@ -217,11 +217,11 @@ contains
     end subroutine write_tensor
 
     subroutine read_tensor(unit, expected_label, tensor)
-        integer, intent(in)          :: unit
-        character(len=*), intent(in) :: expected_label
-        real(dp), intent(out)        :: tensor(3, 3)
-        character(len=token_length) :: label
-        integer :: ios, row
+        integer,          intent(in)  :: unit
+        character(len=*), intent(in)  :: expected_label
+        real(dp),         intent(out) :: tensor(3, 3)
+        character(len=token_length)  :: label
+        integer                      :: ios, row
 
         read(unit, *, iostat=ios) label
         if (ios /= 0 .or. trim(label) /= trim(expected_label)) then
@@ -235,12 +235,12 @@ contains
 
     subroutine write_checkpoint(filename, system, step, time, timestep)
         character(len=*), intent(in) :: filename
-        type(md_system), intent(in)  :: system
-        integer, intent(in)          :: step
-        real(dp), intent(in)         :: time, timestep
-        real(dp), allocatable :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
-        real(dp) :: boltzmann_constant, box_vectors(3, 3)
-        integer :: unit, ios, atom, row, n
+        type(md_system),  intent(in) :: system
+        integer,          intent(in) :: step
+        real(dp),         intent(in) :: time, timestep
+        real(dp), allocatable        :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp)                     :: boltzmann_constant, box_vectors(3, 3)
+        integer                      :: unit, ios, atom, row, n
 
         if (step < 0 .or. time < 0.0_dp .or. timestep <= 0.0_dp) then
             error stop 'checkpoint progress values are invalid'
@@ -270,12 +270,12 @@ contains
     end subroutine write_checkpoint
 
     subroutine read_checkpoint(filename, positions, velocities, box_vectors, step, time, timestep)
-        character(len=*), intent(in)       :: filename
-        real(dp), allocatable, intent(out) :: positions(:,:), velocities(:,:)
-        real(dp), intent(out)              :: box_vectors(3, 3), time, timestep
-        integer, intent(out)               :: step
-        character(len=token_length) :: label
-        integer :: unit, ios, version, n, atom, atom_index, row
+        character(len=*), intent(in)               :: filename
+        real(dp),         allocatable, intent(out) :: positions(:,:), velocities(:,:)
+        real(dp),         intent(out)              :: box_vectors(3, 3), time, timestep
+        integer,          intent(out)              :: step
+        character(len=token_length)        :: label
+        integer                            :: unit, ios, version, n, atom, atom_index, row
 
         open(newunit=unit, file=filename, status='old', action='read', &
             form='formatted', iostat=ios)

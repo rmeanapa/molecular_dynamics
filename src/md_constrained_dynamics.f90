@@ -1,7 +1,7 @@
 module md_constrained_dynamics_module
-    use md_kinds, only: dp
+    use md_kinds,                    only: dp
     use md_constraint_solver_module, only: md_constraint_result
-    use md_system_module, only: md_system
+    use md_system_module,            only: md_system
     implicit none
     private
 
@@ -9,9 +9,9 @@ module md_constrained_dynamics_module
 
     type :: md_constrained_integrator
         private
-        real(dp) :: tolerance = 0.0_dp
-        integer :: maximum_iterations = 0
-        logical :: is_constructed = .false.
+        real(dp) :: tolerance          = 0.0_dp
+        integer  :: maximum_iterations = 0
+        logical  :: is_constructed     = .false.
     contains
         procedure :: new     => constrained_integrator_new
         procedure :: project => constrained_integrator_project
@@ -23,8 +23,8 @@ contains
 
     subroutine constrained_integrator_new(self, tolerance, maximum_iterations)
         class(md_constrained_integrator), intent(inout) :: self
-        real(dp), intent(in)                             :: tolerance
-        integer, intent(in)                              :: maximum_iterations
+        real(dp),                         intent(in)    :: tolerance
+        integer,                          intent(in)    :: maximum_iterations
 
         call self%kill()
         if (tolerance <= 0.0_dp) error stop 'constraint tolerance must be positive'
@@ -35,12 +35,12 @@ contains
     end subroutine constrained_integrator_new
 
     subroutine constrained_integrator_project(self, system)
-        class(md_constrained_integrator), intent(in) :: self
-        type(md_system), intent(inout)                :: system
-        real(dp), allocatable :: positions(:,:), velocities(:,:), forces(:,:), masses(:), corrections(:,:)
-        real(dp) :: boltzmann_constant
-        integer :: n
-        type(md_constraint_result) :: position_result, velocity_result
+        class(md_constrained_integrator), intent(in)    :: self
+        type(md_system),                  intent(inout) :: system
+        real(dp), allocatable                        :: positions(:,:), velocities(:,:), forces(:,:), masses(:), corrections(:,:)
+        real(dp)                                     :: boltzmann_constant
+        integer                                      :: n
+        type(md_constraint_result)                   :: position_result, velocity_result
 
         if (.not. self%is_constructed) error stop 'constrained integrator is not constructed'
         n = system%size()
@@ -58,13 +58,13 @@ contains
     end subroutine constrained_integrator_project
 
     subroutine constrained_integrator_step(self, system, dt)
-        class(md_constrained_integrator), intent(in) :: self
-        type(md_system), intent(inout)                :: system
-        real(dp), intent(in)                          :: dt
-        real(dp), allocatable :: positions(:,:), velocities(:,:), forces(:,:), masses(:), corrections(:,:)
-        real(dp) :: boltzmann_constant
-        integer :: atom, n
-        type(md_constraint_result) :: position_result, velocity_result
+        class(md_constrained_integrator), intent(in)    :: self
+        type(md_system),                  intent(inout) :: system
+        real(dp),                         intent(in)    :: dt
+        real(dp), allocatable                        :: positions(:,:), velocities(:,:), forces(:,:), masses(:), corrections(:,:)
+        real(dp)                                     :: boltzmann_constant
+        integer                                      :: atom, n
+        type(md_constraint_result)                   :: position_result, velocity_result
 
         if (.not. self%is_constructed) error stop 'constrained integrator is not constructed'
         if (dt <= 0.0_dp) error stop 'constrained timestep must be positive'

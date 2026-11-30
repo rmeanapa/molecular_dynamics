@@ -1,76 +1,76 @@
 module md_force_field_module
     use, intrinsic :: iso_fortran_env, only: error_unit
-    use md_kinds, only: dp
+    use md_kinds,                      only: dp
     implicit none
     private
 
-    integer, parameter :: type_name_length = 32
-    integer, parameter :: label_length = 32
+    integer, parameter  :: type_name_length   = 32
+    integer, parameter  :: label_length       = 32
     real(dp), parameter :: degrees_to_radians = acos(-1.0_dp) / 180.0_dp
 
     public :: force_field
 
     type :: atom_type_parameters
-        character(len=type_name_length) :: name = ''
-        real(dp) :: mass = 0.0_dp
-        real(dp) :: epsilon_lj = 0.0_dp
-        real(dp) :: sigma_lj = 0.0_dp
+        character(len=type_name_length) :: name       = ''
+        real(dp)                        :: mass       = 0.0_dp
+        real(dp)                        :: epsilon_lj = 0.0_dp
+        real(dp)                        :: sigma_lj   = 0.0_dp
     end type atom_type_parameters
 
     type :: bond_type_parameters
-        integer :: types(2) = 0
-        real(dp) :: equilibrium = 0.0_dp
+        integer  :: types(2)       = 0
+        real(dp) :: equilibrium    = 0.0_dp
         real(dp) :: force_constant = 0.0_dp
     end type bond_type_parameters
 
     type :: angle_type_parameters
-        integer :: types(3) = 0
-        real(dp) :: equilibrium = 0.0_dp
+        integer  :: types(3)       = 0
+        real(dp) :: equilibrium    = 0.0_dp
         real(dp) :: force_constant = 0.0_dp
     end type angle_type_parameters
 
     type :: torsion_type_parameters
-        integer :: types(4) = 0
-        integer :: periodicity = 0
-        real(dp) :: phase = 0.0_dp
+        integer  :: types(4)       = 0
+        integer  :: periodicity    = 0
+        real(dp) :: phase          = 0.0_dp
         real(dp) :: force_constant = 0.0_dp
     end type torsion_type_parameters
 
     type :: force_field
         private
-        real(dp) :: cutoff_value = 0.0_dp
-        character(len=label_length) :: mixing_rule = ''
-        character(len=label_length) :: unit_system = ''
-        type(atom_type_parameters), allocatable :: atom_types(:)
-        type(bond_type_parameters), allocatable :: bond_types(:)
-        type(angle_type_parameters), allocatable :: angle_types(:)
+        real(dp)                                   :: cutoff_value = 0.0_dp
+        character(len=label_length)                :: mixing_rule  = ''
+        character(len=label_length)                :: unit_system  = ''
+        type(atom_type_parameters), allocatable    :: atom_types(:)
+        type(bond_type_parameters), allocatable    :: bond_types(:)
+        type(angle_type_parameters), allocatable   :: angle_types(:)
         type(torsion_type_parameters), allocatable :: proper_types(:)
         type(torsion_type_parameters), allocatable :: improper_types(:)
-        logical :: is_constructed = .false.
+        logical                                    :: is_constructed = .false.
     contains
-        procedure :: read                    => force_field_read
-        procedure :: type_index              => force_field_type_index
-        procedure :: type_count              => force_field_type_count
-        procedure :: mass                    => force_field_mass
-        procedure :: cutoff                  => force_field_cutoff
-        procedure :: units                   => force_field_units
-        procedure :: boltzmann_constant      => force_field_boltzmann_constant
-        procedure :: coulomb_constant        => force_field_coulomb_constant
-        procedure :: pressure_conversion     => force_field_pressure_conversion
-        procedure :: pressure_units          => force_field_pressure_units
-        procedure :: pair_parameters         => force_field_pair_parameters
-        procedure :: bond_parameter_count    => force_field_bond_parameter_count
-        procedure :: angle_parameter_count   => force_field_angle_parameter_count
-        procedure :: proper_parameter_count  => force_field_proper_parameter_count
+        procedure :: read                     => force_field_read
+        procedure :: type_index               => force_field_type_index
+        procedure :: type_count               => force_field_type_count
+        procedure :: mass                     => force_field_mass
+        procedure :: cutoff                   => force_field_cutoff
+        procedure :: units                    => force_field_units
+        procedure :: boltzmann_constant       => force_field_boltzmann_constant
+        procedure :: coulomb_constant         => force_field_coulomb_constant
+        procedure :: pressure_conversion      => force_field_pressure_conversion
+        procedure :: pressure_units           => force_field_pressure_units
+        procedure :: pair_parameters          => force_field_pair_parameters
+        procedure :: bond_parameter_count     => force_field_bond_parameter_count
+        procedure :: angle_parameter_count    => force_field_angle_parameter_count
+        procedure :: proper_parameter_count   => force_field_proper_parameter_count
         procedure :: improper_parameter_count => force_field_improper_parameter_count
-        procedure :: bond_parameters         => force_field_bond_parameters
-        procedure :: angle_parameters        => force_field_angle_parameters
-        procedure :: proper_term_count       => force_field_proper_term_count
-        procedure :: improper_term_count     => force_field_improper_term_count
-        procedure :: proper_parameters       => force_field_proper_parameters
-        procedure :: improper_parameters     => force_field_improper_parameters
-        procedure :: loaded                  => force_field_loaded
-        procedure :: kill                    => force_field_kill
+        procedure :: bond_parameters          => force_field_bond_parameters
+        procedure :: angle_parameters         => force_field_angle_parameters
+        procedure :: proper_term_count        => force_field_proper_term_count
+        procedure :: improper_term_count      => force_field_improper_term_count
+        procedure :: proper_parameters        => force_field_proper_parameters
+        procedure :: improper_parameters      => force_field_improper_parameters
+        procedure :: loaded                   => force_field_loaded
+        procedure :: kill                     => force_field_kill
         final :: force_field_finalize
     end type force_field
 
@@ -78,8 +78,8 @@ contains
 
     subroutine force_field_read(self, filename)
         class(force_field), intent(inout) :: self
-        character(len=*), intent(in)      :: filename
-        integer :: counts(5)
+        character(len=*),   intent(in)    :: filename
+        integer                           :: counts(5)
 
         call self%kill()
         call scan_force_field(self, filename, counts)
@@ -93,12 +93,12 @@ contains
 
     subroutine scan_force_field(self, filename, counts)
         class(force_field), intent(inout) :: self
-        character(len=*), intent(in)      :: filename
-        integer, intent(out)              :: counts(5)
-        character(len=512) :: line
-        character(len=64) :: keyword, value
-        integer :: unit, ios, line_number, version
-        logical :: saw_header, saw_units, saw_cutoff, saw_mixing
+        character(len=*),   intent(in)    :: filename
+        integer,            intent(out)   :: counts(5)
+        character(len=512)                :: line
+        character(len=64)                 :: keyword, value
+        integer                           :: unit, ios, line_number, version
+        logical                           :: saw_header, saw_units, saw_cutoff, saw_mixing
 
         counts = 0
         saw_header = .false.
@@ -170,12 +170,12 @@ contains
 
     subroutine read_atom_types(self, filename)
         class(force_field), intent(inout) :: self
-        character(len=*), intent(in)      :: filename
-        character(len=512) :: line
-        character(len=64) :: keyword
-        character(len=type_name_length) :: atom_name
-        real(dp) :: atom_mass, epsilon_lj, sigma_lj
-        integer :: unit, ios, line_number, i, previous
+        character(len=*),   intent(in)    :: filename
+        character(len=512)                :: line
+        character(len=64)                 :: keyword
+        character(len=type_name_length)   :: atom_name
+        real(dp)                          :: atom_mass, epsilon_lj, sigma_lj
+        integer                           :: unit, ios, line_number, i, previous
 
         open(newunit=unit, file=filename, status='old', action='read', iostat=ios)
         if (ios /= 0) call parse_error(filename, 0, 'cannot reopen force-field file')
@@ -215,13 +215,13 @@ contains
 
     subroutine read_bonded_types(self, filename)
         class(force_field), intent(inout) :: self
-        character(len=*), intent(in)      :: filename
-        character(len=512) :: line
-        character(len=64) :: keyword
-        character(len=type_name_length) :: names(4)
-        real(dp) :: equilibrium, force_constant, phase_degrees
-        integer :: unit, ios, line_number, indices(4), periodicity
-        integer :: nbond, nangle, nproper, nimproper
+        character(len=*),   intent(in)    :: filename
+        character(len=512)                :: line
+        character(len=64)                 :: keyword
+        character(len=type_name_length)   :: names(4)
+        real(dp)                          :: equilibrium, force_constant, phase_degrees
+        integer                           :: unit, ios, line_number, indices(4), periodicity
+        integer                           :: nbond, nangle, nproper, nimproper
 
         open(newunit=unit, file=filename, status='old', action='read', iostat=ios)
         if (ios /= 0) call parse_error(filename, 0, 'cannot reopen force-field file')
@@ -293,11 +293,11 @@ contains
     end subroutine read_bonded_types
 
     subroutine read_clean_line(unit, line, line_number, ios)
-        integer, intent(in)           :: unit
-        character(len=*), intent(out) :: line
-        integer, intent(inout)        :: line_number
-        integer, intent(out)          :: ios
-        integer :: comment_at
+        integer,          intent(in)    :: unit
+        character(len=*), intent(out)   :: line
+        integer,          intent(inout) :: line_number
+        integer,          intent(out)   :: ios
+        integer                       :: comment_at
 
         read(unit, '(A)', iostat=ios) line
         if (ios /= 0) return
@@ -307,12 +307,12 @@ contains
     end subroutine read_clean_line
 
     subroutine resolve_types(self, filename, line_number, names, indices)
-        class(force_field), intent(in) :: self
-        character(len=*), intent(in)  :: filename
-        integer, intent(in)            :: line_number
-        character(len=*), intent(in)  :: names(:)
-        integer, intent(out)           :: indices(:)
-        integer :: i
+        class(force_field), intent(in)  :: self
+        character(len=*),   intent(in)  :: filename
+        integer,            intent(in)  :: line_number
+        character(len=*),   intent(in)  :: names(:)
+        integer,            intent(out) :: indices(:)
+        integer                        :: i
 
         do i = 1, size(names)
             indices(i) = lookup_type_index(self, names(i))
@@ -324,8 +324,8 @@ contains
 
     subroutine validate_torsion(filename, line_number, periodicity, force_constant)
         character(len=*), intent(in) :: filename
-        integer, intent(in)          :: line_number, periodicity
-        real(dp), intent(in)         :: force_constant
+        integer,          intent(in) :: line_number, periodicity
+        real(dp),         intent(in) :: force_constant
 
         if (periodicity < 1 .or. force_constant < 0.0_dp) then
             call parse_error(filename, line_number, 'invalid torsion values')
@@ -334,7 +334,7 @@ contains
 
     integer function force_field_type_index(self, name)
         class(force_field), intent(in) :: self
-        character(len=*), intent(in)  :: name
+        character(len=*),   intent(in) :: name
 
         if (.not. self%is_constructed) then
             force_field_type_index = 0
@@ -345,8 +345,8 @@ contains
 
     integer function lookup_type_index(self, name)
         class(force_field), intent(in) :: self
-        character(len=*), intent(in)  :: name
-        integer :: i
+        character(len=*),   intent(in) :: name
+        integer                        :: i
 
         lookup_type_index = 0
         do i = 1, size(self%atom_types)
@@ -408,7 +408,7 @@ contains
 
     real(dp) function force_field_mass(self, type_id)
         class(force_field), intent(in) :: self
-        integer, intent(in)            :: type_id
+        integer,            intent(in) :: type_id
         call require_type(self, type_id)
         force_field_mass = self%atom_types(type_id)%mass
     end function force_field_mass
@@ -421,7 +421,7 @@ contains
 
     function force_field_units(self) result(value)
         class(force_field), intent(in) :: self
-        character(len=label_length) :: value
+        character(len=label_length)    :: value
         if (.not. self%is_constructed) error stop 'force field is not loaded'
         value = self%unit_system
     end function force_field_units
@@ -467,7 +467,7 @@ contains
 
     function force_field_pressure_units(self) result(value)
         class(force_field), intent(in) :: self
-        character(len=label_length) :: value
+        character(len=label_length)    :: value
         if (.not. self%is_constructed) error stop 'force field is not loaded'
         select case (trim(self%unit_system))
         case ('reduced')
@@ -480,9 +480,9 @@ contains
     end function force_field_pressure_units
 
     subroutine force_field_pair_parameters(self, first_type, second_type, epsilon_lj, sigma_lj)
-        class(force_field), intent(in) :: self
-        integer, intent(in)            :: first_type, second_type
-        real(dp), intent(out)          :: epsilon_lj, sigma_lj
+        class(force_field), intent(in)  :: self
+        integer,            intent(in)  :: first_type, second_type
+        real(dp),           intent(out) :: epsilon_lj, sigma_lj
         call require_type(self, first_type)
         call require_type(self, second_type)
         epsilon_lj = sqrt(self%atom_types(first_type)%epsilon_lj * &
@@ -492,10 +492,10 @@ contains
     end subroutine force_field_pair_parameters
 
     subroutine force_field_bond_parameters(self, first_type, second_type, equilibrium, force_constant)
-        class(force_field), intent(in) :: self
-        integer, intent(in)            :: first_type, second_type
-        real(dp), intent(out)          :: equilibrium, force_constant
-        integer :: record
+        class(force_field), intent(in)  :: self
+        integer,            intent(in)  :: first_type, second_type
+        real(dp),           intent(out) :: equilibrium, force_constant
+        integer                        :: record
 
         record = find_bond_record(self, first_type, second_type)
         if (record == 0) error stop 'missing bond_type parameters'
@@ -504,10 +504,10 @@ contains
     end subroutine force_field_bond_parameters
 
     subroutine force_field_angle_parameters(self, types, equilibrium, force_constant)
-        class(force_field), intent(in) :: self
-        integer, intent(in)            :: types(3)
-        real(dp), intent(out)          :: equilibrium, force_constant
-        integer :: record
+        class(force_field), intent(in)  :: self
+        integer,            intent(in)  :: types(3)
+        real(dp),           intent(out) :: equilibrium, force_constant
+        integer                        :: record
 
         record = find_angle_record(self, types)
         if (record == 0) error stop 'missing angle_type parameters'
@@ -517,8 +517,8 @@ contains
 
     integer function find_bond_record(self, first_type, second_type)
         class(force_field), intent(in) :: self
-        integer, intent(in)            :: first_type, second_type
-        integer :: i
+        integer,            intent(in) :: first_type, second_type
+        integer                        :: i
 
         find_bond_record = 0
         do i = 1, size(self%bond_types)
@@ -532,8 +532,8 @@ contains
 
     integer function find_angle_record(self, types)
         class(force_field), intent(in) :: self
-        integer, intent(in)            :: types(3)
-        integer :: i
+        integer,            intent(in) :: types(3)
+        integer                        :: i
 
         find_angle_record = 0
         do i = 1, size(self%angle_types)
@@ -547,20 +547,20 @@ contains
 
     integer function force_field_proper_term_count(self, types)
         class(force_field), intent(in) :: self
-        integer, intent(in)            :: types(4)
+        integer,            intent(in) :: types(4)
         force_field_proper_term_count = matching_torsion_count(self%proper_types, types)
     end function force_field_proper_term_count
 
     integer function force_field_improper_term_count(self, types)
         class(force_field), intent(in) :: self
-        integer, intent(in)            :: types(4)
+        integer,            intent(in) :: types(4)
         force_field_improper_term_count = matching_torsion_count(self%improper_types, types)
     end function force_field_improper_term_count
 
     integer function matching_torsion_count(records, types)
         type(torsion_type_parameters), intent(in) :: records(:)
-        integer, intent(in)                         :: types(4)
-        integer :: i
+        integer,                       intent(in) :: types(4)
+        integer                                   :: i
 
         matching_torsion_count = 0
         do i = 1, size(records)
@@ -571,27 +571,27 @@ contains
     end function matching_torsion_count
 
     subroutine force_field_proper_parameters(self, types, occurrence, periodicity, phase, force_constant)
-        class(force_field), intent(in) :: self
-        integer, intent(in)            :: types(4), occurrence
-        integer, intent(out)           :: periodicity
-        real(dp), intent(out)          :: phase, force_constant
+        class(force_field), intent(in)  :: self
+        integer,            intent(in)  :: types(4), occurrence
+        integer,            intent(out) :: periodicity
+        real(dp),           intent(out) :: phase, force_constant
         call get_torsion_parameters(self%proper_types, types, occurrence, periodicity, phase, force_constant)
     end subroutine force_field_proper_parameters
 
     subroutine force_field_improper_parameters(self, types, occurrence, periodicity, phase, force_constant)
-        class(force_field), intent(in) :: self
-        integer, intent(in)            :: types(4), occurrence
-        integer, intent(out)           :: periodicity
-        real(dp), intent(out)          :: phase, force_constant
+        class(force_field), intent(in)  :: self
+        integer,            intent(in)  :: types(4), occurrence
+        integer,            intent(out) :: periodicity
+        real(dp),           intent(out) :: phase, force_constant
         call get_torsion_parameters(self%improper_types, types, occurrence, periodicity, phase, force_constant)
     end subroutine force_field_improper_parameters
 
     subroutine get_torsion_parameters(records, types, occurrence, periodicity, phase, force_constant)
-        type(torsion_type_parameters), intent(in) :: records(:)
-        integer, intent(in)                         :: types(4), occurrence
-        integer, intent(out)                        :: periodicity
-        real(dp), intent(out)                       :: phase, force_constant
-        integer :: i, matched
+        type(torsion_type_parameters), intent(in)  :: records(:)
+        integer,                       intent(in)  :: types(4), occurrence
+        integer,                       intent(out) :: periodicity
+        real(dp),                      intent(out) :: phase, force_constant
+        integer                                   :: i, matched
 
         if (occurrence < 1) error stop 'torsion term occurrence must be positive'
         matched = 0
@@ -622,7 +622,7 @@ contains
 
     subroutine require_type(self, type_id)
         class(force_field), intent(in) :: self
-        integer, intent(in)            :: type_id
+        integer,            intent(in) :: type_id
         if (.not. self%is_constructed) error stop 'force field is not loaded'
         if (type_id < 1 .or. type_id > size(self%atom_types)) then
             error stop 'force-field type index is out of range'
@@ -650,7 +650,7 @@ contains
 
     subroutine parse_error(filename, line_number, message)
         character(len=*), intent(in) :: filename, message
-        integer, intent(in)          :: line_number
+        integer,          intent(in) :: line_number
 
         if (line_number > 0) then
             write(error_unit, '(A,A,A,I0,A,A)') 'Force-field error in ', trim(filename), &
@@ -664,7 +664,7 @@ contains
     pure function lowercase(value) result(lowered)
         character(len=*), intent(in) :: value
         character(len=len(value))    :: lowered
-        integer :: code, i
+        integer                      :: code, i
 
         lowered = value
         do i = 1, len(value)

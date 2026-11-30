@@ -1,107 +1,107 @@
 module md_system_module
-    use md_kinds, only: dp
-    use md_box_module, only: md_box
-    use md_force_field_module, only: force_field
+    use md_kinds,                    only: dp
+    use md_box_module,               only: md_box
+    use md_force_field_module,       only: force_field
     use md_constraint_solver_module, only: md_constraint_result, md_constraint_solver
-    use md_neighbor_list_module, only: md_neighbor_list
-    use md_pme_module, only: md_pme_solver
-    use md_topology_module, only: md_topology
+    use md_neighbor_list_module,     only: md_neighbor_list
+    use md_pme_module,               only: md_pme_solver
+    use md_topology_module,          only: md_topology
     implicit none
     private
 
     public :: md_observables, md_system
 
     type :: md_observables
-        real(dp) :: kinetic_energy        = 0.0_dp
-        real(dp) :: lennard_jones_energy  = 0.0_dp
-        real(dp) :: coulomb_energy        = 0.0_dp
-        real(dp) :: bond_energy           = 0.0_dp
-        real(dp) :: angle_energy          = 0.0_dp
-        real(dp) :: proper_energy         = 0.0_dp
-        real(dp) :: improper_energy       = 0.0_dp
-        real(dp) :: potential_energy      = 0.0_dp
-        real(dp) :: total_energy          = 0.0_dp
-        real(dp) :: temperature           = 0.0_dp
-        real(dp) :: momentum(3)           = 0.0_dp
-        real(dp) :: kinetic_tensor(3, 3)  = 0.0_dp
-        real(dp) :: virial_tensor(3, 3)   = 0.0_dp
-        real(dp) :: pressure_tensor(3, 3) = 0.0_dp
-        real(dp) :: pressure              = 0.0_dp
-        real(dp) :: volume                = 0.0_dp
-        logical :: pressure_is_complete   = .true.
-        character(len=32) :: pressure_units = ''
+        real(dp)          :: kinetic_energy        = 0.0_dp
+        real(dp)          :: lennard_jones_energy  = 0.0_dp
+        real(dp)          :: coulomb_energy        = 0.0_dp
+        real(dp)          :: bond_energy           = 0.0_dp
+        real(dp)          :: angle_energy          = 0.0_dp
+        real(dp)          :: proper_energy         = 0.0_dp
+        real(dp)          :: improper_energy       = 0.0_dp
+        real(dp)          :: potential_energy      = 0.0_dp
+        real(dp)          :: total_energy          = 0.0_dp
+        real(dp)          :: temperature           = 0.0_dp
+        real(dp)          :: momentum(3)           = 0.0_dp
+        real(dp)          :: kinetic_tensor(3, 3)  = 0.0_dp
+        real(dp)          :: virial_tensor(3, 3)   = 0.0_dp
+        real(dp)          :: pressure_tensor(3, 3) = 0.0_dp
+        real(dp)          :: pressure              = 0.0_dp
+        real(dp)          :: volume                = 0.0_dp
+        logical           :: pressure_is_complete  = .true.
+        character(len=32) :: pressure_units        = ''
     end type md_observables
 
     type :: md_system
         private
-        integer  :: n                = 0
-        type(md_box) :: box
-        real(dp) :: cutoff           = 0.0_dp
-        real(dp) :: potential_energy = 0.0_dp
-        real(dp) :: lennard_jones_energy = 0.0_dp
-        real(dp) :: coulomb_energy       = 0.0_dp
-        real(dp) :: bond_energy          = 0.0_dp
-        real(dp) :: angle_energy         = 0.0_dp
-        real(dp) :: proper_energy        = 0.0_dp
-        real(dp) :: improper_energy      = 0.0_dp
-        real(dp) :: virial_tensor(3, 3)  = 0.0_dp
-        type(force_field), allocatable :: field
-        type(md_topology), allocatable :: topology
-        type(md_neighbor_list), allocatable :: neighbors
+        integer                                 :: n = 0
+        type(md_box)                            :: box
+        real(dp)                                :: cutoff               = 0.0_dp
+        real(dp)                                :: potential_energy     = 0.0_dp
+        real(dp)                                :: lennard_jones_energy = 0.0_dp
+        real(dp)                                :: coulomb_energy       = 0.0_dp
+        real(dp)                                :: bond_energy          = 0.0_dp
+        real(dp)                                :: angle_energy         = 0.0_dp
+        real(dp)                                :: proper_energy        = 0.0_dp
+        real(dp)                                :: improper_energy      = 0.0_dp
+        real(dp)                                :: virial_tensor(3, 3)  = 0.0_dp
+        type(force_field), allocatable          :: field
+        type(md_topology), allocatable          :: topology
+        type(md_neighbor_list), allocatable     :: neighbors
         type(md_constraint_solver), allocatable :: constraints
-        type(md_pme_solver), allocatable :: pme
-        real(dp), allocatable :: position(:,:)
-        real(dp), allocatable :: velocity(:,:)
-        real(dp), allocatable :: force(:,:)
-        real(dp), allocatable :: mass(:)
-        real(dp), allocatable :: charge(:)
-        integer, allocatable  :: particle_type(:)
-        logical :: is_constructed = .false.
+        type(md_pme_solver), allocatable        :: pme
+        real(dp), allocatable                   :: position(:,:)
+        real(dp), allocatable                   :: velocity(:,:)
+        real(dp), allocatable                   :: force(:,:)
+        real(dp), allocatable                   :: mass(:)
+        real(dp), allocatable                   :: charge(:)
+        integer, allocatable                    :: particle_type(:)
+        logical                                 :: is_constructed = .false.
     contains
-        procedure :: new         => md_system_new
-        procedure :: new_triclinic => md_system_new_triclinic
-        procedure :: step        => md_system_step
-        procedure :: observables => md_system_observables
-        procedure :: particle    => md_system_particle
-        procedure :: configuration => md_system_configuration
-        procedure :: phase_space => md_system_phase_space
-        procedure :: set_positions => md_system_set_positions
-        procedure :: set_velocities => md_system_set_velocities
-        procedure :: set_state => md_system_set_state
-        procedure :: set_box_state => md_system_set_box_state
-        procedure :: scale_box => md_system_scale_box
-        procedure :: apply_position_constraints => md_system_apply_position_constraints
-        procedure :: apply_velocity_constraints => md_system_apply_velocity_constraints
-        procedure :: constraint_count => md_system_constraint_count
-        procedure :: thermal_degrees_of_freedom => md_system_thermal_degrees_of_freedom
-        procedure :: box_vectors => md_system_box_vectors
-        procedure :: volume => md_system_volume
-        procedure :: boltzmann_constant => md_system_boltzmann_constant
-        procedure :: pressure_conversion => md_system_pressure_conversion
-        procedure :: size        => md_system_size
-        procedure :: neighbor_statistics => md_system_neighbor_statistics
-        procedure :: enable_pme => md_system_enable_pme
-        procedure :: disable_pme => md_system_disable_pme
-        procedure :: pme_parameters => md_system_pme_parameters
-        procedure :: kill        => md_system_kill
-        procedure, private :: compute_forces => md_system_compute_forces
-        procedure, private :: compute_nonbonded => md_system_compute_nonbonded
-        procedure, private :: compute_bonds => md_system_compute_bonds
-        procedure, private :: compute_angles => md_system_compute_angles
-        procedure, private :: compute_torsions => md_system_compute_torsions
+        procedure          :: new                        => md_system_new
+        procedure          :: new_triclinic              => md_system_new_triclinic
+        procedure          :: step                       => md_system_step
+        procedure          :: observables                => md_system_observables
+        procedure          :: particle                   => md_system_particle
+        procedure          :: configuration              => md_system_configuration
+        procedure          :: phase_space                => md_system_phase_space
+        procedure          :: set_positions              => md_system_set_positions
+        procedure          :: set_velocities             => md_system_set_velocities
+        procedure          :: set_state                  => md_system_set_state
+        procedure          :: set_box_state              => md_system_set_box_state
+        procedure          :: scale_box                  => md_system_scale_box
+        procedure          :: apply_position_constraints => md_system_apply_position_constraints
+        procedure          :: apply_velocity_constraints => md_system_apply_velocity_constraints
+        procedure          :: constraint_count           => md_system_constraint_count
+        procedure          :: thermal_degrees_of_freedom => md_system_thermal_degrees_of_freedom
+        procedure          :: box_vectors                => md_system_box_vectors
+        procedure          :: volume                     => md_system_volume
+        procedure          :: boltzmann_constant         => md_system_boltzmann_constant
+        procedure          :: pressure_conversion        => md_system_pressure_conversion
+        procedure          :: size                       => md_system_size
+        procedure          :: neighbor_statistics        => md_system_neighbor_statistics
+        procedure          :: enable_pme                 => md_system_enable_pme
+        procedure          :: disable_pme                => md_system_disable_pme
+        procedure          :: pme_parameters             => md_system_pme_parameters
+        procedure          :: kill                       => md_system_kill
+        procedure, private :: compute_forces             => md_system_compute_forces
+        procedure, private :: compute_nonbonded          => md_system_compute_nonbonded
+        procedure, private :: compute_bonds              => md_system_compute_bonds
+        procedure, private :: compute_angles             => md_system_compute_angles
+        procedure, private :: compute_torsions           => md_system_compute_torsions
         final :: md_system_finalize
     end type md_system
 
 contains
 
     subroutine md_system_new(self, positions, velocities, box_length, topology, field, neighbor_skin)
-        class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: positions(:,:), velocities(:,:)
-        real(dp), intent(in)            :: box_length
-        type(md_topology), intent(in)   :: topology
-        type(force_field), intent(in)   :: field
-        real(dp), intent(in), optional  :: neighbor_skin
-        type(md_box) :: box
+        class(md_system),  intent(inout)        :: self
+        real(dp),          intent(in)           :: positions(:,:), velocities(:,:)
+        real(dp),          intent(in)           :: box_length
+        type(md_topology), intent(in)           :: topology
+        type(force_field), intent(in)           :: field
+        real(dp),          optional, intent(in) :: neighbor_skin
+        type(md_box)                    :: box
 
         call box%new(box_length)
         if (present(neighbor_skin)) then
@@ -113,12 +113,12 @@ contains
 
     subroutine md_system_new_triclinic(self, positions, velocities, box_vectors, topology, &
             field, neighbor_skin)
-        class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: positions(:,:), velocities(:,:), box_vectors(3, 3)
-        type(md_topology), intent(in)   :: topology
-        type(force_field), intent(in)   :: field
-        real(dp), intent(in), optional  :: neighbor_skin
-        type(md_box) :: box
+        class(md_system),  intent(inout)        :: self
+        real(dp),          intent(in)           :: positions(:,:), velocities(:,:), box_vectors(3, 3)
+        type(md_topology), intent(in)           :: topology
+        type(force_field), intent(in)           :: field
+        real(dp),          optional, intent(in) :: neighbor_skin
+        type(md_box)                    :: box
 
         call box%new(box_vectors)
         if (present(neighbor_skin)) then
@@ -129,14 +129,14 @@ contains
     end subroutine md_system_new_triclinic
 
     subroutine md_system_new_box(self, positions, velocities, box, topology, field, neighbor_skin)
-        class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: positions(:,:), velocities(:,:)
-        type(md_box), intent(in)        :: box
-        type(md_topology), intent(in)   :: topology
-        type(force_field), intent(in)   :: field
-        real(dp), intent(in), optional  :: neighbor_skin
-        integer :: i, n, type_id
-        real(dp) :: skin
+        class(md_system),  intent(inout)        :: self
+        real(dp),          intent(in)           :: positions(:,:), velocities(:,:)
+        type(md_box),      intent(in)           :: box
+        type(md_topology), intent(in)           :: topology
+        type(force_field), intent(in)           :: field
+        real(dp),          optional, intent(in) :: neighbor_skin
+        integer                         :: i, n, type_id
+        real(dp)                        :: skin
 
         call self%kill()
 
@@ -194,8 +194,8 @@ contains
 
     subroutine md_system_step(self, dt)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: dt
-        integer :: i
+        real(dp),         intent(in)    :: dt
+        integer                         :: i
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (dt <= 0.0_dp) error stop 'timestep must be positive'
@@ -218,9 +218,9 @@ contains
     function md_system_observables(self) result(values)
         class(md_system), intent(in) :: self
         type(md_observables)         :: values
-        integer :: i
-        real(dp) :: total_mass, center_of_mass_energy, thermal_kinetic_energy
-        real(dp) :: center_of_mass_velocity(3), thermal_velocity(3), pressure_conversion
+        integer                      :: i
+        real(dp)                     :: total_mass, center_of_mass_energy, thermal_kinetic_energy
+        real(dp)                     :: center_of_mass_velocity(3), thermal_velocity(3), pressure_conversion
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
 
@@ -260,9 +260,9 @@ contains
     end function md_system_observables
 
     subroutine md_system_particle(self, i, position, velocity, force)
-        class(md_system), intent(in) :: self
-        integer, intent(in)          :: i
-        real(dp), intent(out)        :: position(3), velocity(3), force(3)
+        class(md_system), intent(in)  :: self
+        integer,          intent(in)  :: i
+        real(dp),         intent(out) :: position(3), velocity(3), force(3)
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (i < 1 .or. i > self%n) error stop 'particle index is out of range'
@@ -273,8 +273,8 @@ contains
     end subroutine md_system_particle
 
     subroutine md_system_configuration(self, positions, forces, potential_energy)
-        class(md_system), intent(in) :: self
-        real(dp), intent(out)        :: positions(:,:), forces(:,:), potential_energy
+        class(md_system), intent(in)  :: self
+        real(dp),         intent(out) :: positions(:,:), forces(:,:), potential_energy
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n .or. &
@@ -288,9 +288,9 @@ contains
 
     subroutine md_system_phase_space(self, positions, velocities, forces, masses, &
             boltzmann_constant)
-        class(md_system), intent(in) :: self
-        real(dp), intent(out)        :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
-        real(dp), intent(out)        :: boltzmann_constant
+        class(md_system), intent(in)  :: self
+        real(dp),         intent(out) :: positions(:,:), velocities(:,:), forces(:,:), masses(:)
+        real(dp),         intent(out) :: boltzmann_constant
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n .or. &
@@ -308,7 +308,7 @@ contains
 
     subroutine md_system_set_positions(self, positions)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: positions(:,:)
+        real(dp),         intent(in)    :: positions(:,:)
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n) then
@@ -321,7 +321,7 @@ contains
 
     subroutine md_system_set_velocities(self, velocities)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: velocities(:,:)
+        real(dp),         intent(in)    :: velocities(:,:)
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (size(velocities, 1) /= 3 .or. size(velocities, 2) /= self%n) then
@@ -332,7 +332,7 @@ contains
 
     subroutine md_system_set_state(self, positions, velocities)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: positions(:,:), velocities(:,:)
+        real(dp),         intent(in)    :: positions(:,:), velocities(:,:)
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n .or. &
@@ -347,9 +347,9 @@ contains
 
     subroutine md_system_set_box_state(self, positions, box_vectors)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: positions(:,:), box_vectors(3, 3)
-        type(md_box) :: new_box
-        real(dp) :: skin
+        real(dp),         intent(in)    :: positions(:,:), box_vectors(3, 3)
+        type(md_box)                    :: new_box
+        real(dp)                        :: skin
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (size(positions, 1) /= 3 .or. size(positions, 2) /= self%n) then
@@ -370,10 +370,10 @@ contains
 
     subroutine md_system_scale_box(self, scale, applied)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: scale
-        logical, intent(out)            :: applied
-        type(md_box) :: candidate_box
-        real(dp) :: vectors(3, 3)
+        real(dp),         intent(in)    :: scale
+        logical,          intent(out)   :: applied
+        type(md_box)                    :: candidate_box
+        real(dp)                        :: vectors(3, 3)
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (scale <= 0.0_dp) error stop 'box scale factor must be positive'
@@ -390,12 +390,12 @@ contains
 
     subroutine md_system_apply_position_constraints(self, positions, tolerance, &
             maximum_iterations, corrections, result)
-        class(md_system), intent(in)            :: self
-        real(dp), intent(inout)                  :: positions(:,:)
-        real(dp), intent(in)                     :: tolerance
-        integer, intent(in)                      :: maximum_iterations
-        real(dp), intent(out)                    :: corrections(:,:)
-        type(md_constraint_result), intent(out)  :: result
+        class(md_system),           intent(in)    :: self
+        real(dp),                   intent(inout) :: positions(:,:)
+        real(dp),                   intent(in)    :: tolerance
+        integer,                    intent(in)    :: maximum_iterations
+        real(dp),                   intent(out)   :: corrections(:,:)
+        type(md_constraint_result), intent(out)   :: result
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         call self%constraints%apply_positions(positions, self%mass, self%box, &
@@ -404,12 +404,12 @@ contains
 
     subroutine md_system_apply_velocity_constraints(self, positions, velocities, tolerance, &
             maximum_iterations, result)
-        class(md_system), intent(in)            :: self
-        real(dp), intent(in)                     :: positions(:,:)
-        real(dp), intent(inout)                  :: velocities(:,:)
-        real(dp), intent(in)                     :: tolerance
-        integer, intent(in)                      :: maximum_iterations
-        type(md_constraint_result), intent(out)  :: result
+        class(md_system),           intent(in)    :: self
+        real(dp),                   intent(in)    :: positions(:,:)
+        real(dp),                   intent(inout) :: velocities(:,:)
+        real(dp),                   intent(in)    :: tolerance
+        integer,                    intent(in)    :: maximum_iterations
+        type(md_constraint_result), intent(out)   :: result
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         call self%constraints%apply_velocities(positions, velocities, self%mass, &
@@ -430,8 +430,8 @@ contains
     end function md_system_thermal_degrees_of_freedom
 
     subroutine md_system_box_vectors(self, vectors)
-        class(md_system), intent(in) :: self
-        real(dp), intent(out)        :: vectors(3, 3)
+        class(md_system), intent(in)  :: self
+        real(dp),         intent(out) :: vectors(3, 3)
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         call self%box%vectors(vectors)
     end subroutine md_system_box_vectors
@@ -461,9 +461,9 @@ contains
     end function md_system_size
 
     subroutine md_system_neighbor_statistics(self, pair_count, rebuild_count, cell_count, skin)
-        class(md_system), intent(in) :: self
-        integer, intent(out)         :: pair_count, rebuild_count, cell_count
-        real(dp), intent(out)        :: skin
+        class(md_system), intent(in)  :: self
+        integer,          intent(out) :: pair_count, rebuild_count, cell_count
+        real(dp),         intent(out) :: skin
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         pair_count = self%neighbors%pair_count()
@@ -474,8 +474,8 @@ contains
 
     subroutine md_system_enable_pme(self, alpha, grid)
         class(md_system), intent(inout) :: self
-        real(dp), intent(in)            :: alpha
-        integer, intent(in)             :: grid(3)
+        real(dp),         intent(in)    :: alpha
+        integer,          intent(in)    :: grid(3)
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         if (allocated(self%pme)) then
@@ -499,11 +499,11 @@ contains
     end subroutine md_system_disable_pme
 
     subroutine md_system_pme_parameters(self, enabled, alpha, grid, backend)
-        class(md_system), intent(in) :: self
-        logical, intent(out)         :: enabled
-        real(dp), intent(out)        :: alpha
-        integer, intent(out)         :: grid(3)
-        character(len=*), intent(out), optional :: backend
+        class(md_system), intent(in)            :: self
+        logical,          intent(out)           :: enabled
+        real(dp),         intent(out)           :: alpha
+        integer,          intent(out)           :: grid(3)
+        character(len=*), optional, intent(out) :: backend
 
         if (.not. self%is_constructed) error stop 'md_system is not constructed'
         enabled = allocated(self%pme)
@@ -541,19 +541,19 @@ contains
 
     subroutine md_system_compute_nonbonded(self)
         class(md_system), intent(inout) :: self
-        real(dp) :: displacement(3), pair_force(3), reciprocal_virial(3, 3)
-        real(dp), allocatable :: reciprocal_force(:,:), pair_forces(:,:), pair_displacements(:,:)
-        real(dp), allocatable :: pair_lj_energy(:), pair_coulomb_energy(:)
-        integer, allocatable :: pair_atoms(:,:)
-        logical, allocatable :: invalid_overlap(:)
-        real(dp) :: r2, r, sr2, sr6, sr12
-        real(dp) :: src2, src6, src12, potential_cutoff, force_cutoff
-        real(dp) :: force_magnitude, overlap2, epsilon_lj, sigma_lj
-        real(dp) :: lj_scale, coulomb_scale, charge_product, coulomb_prefactor
-        real(dp) :: coulomb_force, coulomb_force_cutoff, coulomb_potential
-        real(dp) :: alpha, gaussian, coulomb_constant
-        integer :: i, j, pair_index, pair_count
-        logical :: pme_active
+        real(dp)                        :: displacement(3), pair_force(3), reciprocal_virial(3, 3)
+        real(dp), allocatable           :: reciprocal_force(:,:), pair_forces(:,:), pair_displacements(:,:)
+        real(dp), allocatable           :: pair_lj_energy(:), pair_coulomb_energy(:)
+        integer, allocatable            :: pair_atoms(:,:)
+        logical, allocatable            :: invalid_overlap(:)
+        real(dp)                        :: r2, r, sr2, sr6, sr12
+        real(dp)                        :: src2, src6, src12, potential_cutoff, force_cutoff
+        real(dp)                        :: force_magnitude, overlap2, epsilon_lj, sigma_lj
+        real(dp)                        :: lj_scale, coulomb_scale, charge_product, coulomb_prefactor
+        real(dp)                        :: coulomb_force, coulomb_force_cutoff, coulomb_potential
+        real(dp)                        :: alpha, gaussian, coulomb_constant
+        integer                         :: i, j, pair_index, pair_count
+        logical                         :: pme_active
 
         pair_count = self%neighbors%pair_count()
         allocate(pair_atoms(2, pair_count), pair_forces(3, pair_count), &
@@ -658,9 +658,9 @@ contains
 
     subroutine md_system_compute_bonds(self)
         class(md_system), intent(inout) :: self
-        integer :: atoms(2), i
-        real(dp) :: displacement(3), distance, equilibrium, force_constant
-        real(dp) :: delta, pair_force(3)
+        integer                         :: atoms(2), i
+        real(dp)                        :: displacement(3), distance, equilibrium, force_constant
+        real(dp)                        :: delta, pair_force(3)
 
         do i = 1, self%topology%bond_count()
             call self%topology%bond(i, atoms)
@@ -682,10 +682,10 @@ contains
 
     subroutine md_system_compute_angles(self)
         class(md_system), intent(inout) :: self
-        integer :: atoms(3), types(3), i
-        real(dp) :: first_vector(3), second_vector(3), first_unit(3), second_unit(3)
-        real(dp) :: first_length, second_length, cosine, sine, theta
-        real(dp) :: equilibrium, force_constant, derivative, first_force(3), third_force(3)
+        integer                         :: atoms(3), types(3), i
+        real(dp)                        :: first_vector(3), second_vector(3), first_unit(3), second_unit(3)
+        real(dp)                        :: first_length, second_length, cosine, sine, theta
+        real(dp)                        :: equilibrium, force_constant, derivative, first_force(3), third_force(3)
 
         do i = 1, self%topology%angle_count()
             call self%topology%angle(i, atoms)
@@ -722,12 +722,12 @@ contains
 
     subroutine md_system_compute_torsions(self, improper)
         class(md_system), intent(inout) :: self
-        logical, intent(in)             :: improper
-        integer :: atoms(4), types(4), i, term, nterms, periodicity
-        real(dp) :: first_vector(3), middle_vector(3), third_vector(3)
-        real(dp) :: first_cross(3), second_cross(3), force_a(3), force_d(3), correction(3)
-        real(dp) :: middle_norm, first_cross2, second_cross2, middle2
-        real(dp) :: first_factor, second_factor, angle, phase, force_constant, derivative
+        logical,          intent(in)    :: improper
+        integer                         :: atoms(4), types(4), i, term, nterms, periodicity
+        real(dp)                        :: first_vector(3), middle_vector(3), third_vector(3)
+        real(dp)                        :: first_cross(3), second_cross(3), force_a(3), force_d(3), correction(3)
+        real(dp)                        :: middle_norm, first_cross2, second_cross2, middle2
+        real(dp)                        :: first_factor, second_factor, angle, phase, force_constant, derivative
 
         if (improper) then
             nterms = self%topology%improper_count()
@@ -798,7 +798,7 @@ contains
 
     pure function cross_product(first, second) result(product)
         real(dp), intent(in) :: first(3), second(3)
-        real(dp) :: product(3)
+        real(dp)             :: product(3)
         product = [first(2) * second(3) - first(3) * second(2), &
             first(3) * second(1) - first(1) * second(3), &
             first(1) * second(2) - first(2) * second(1)]
@@ -806,8 +806,8 @@ contains
 
     pure function outer_product(first, second) result(product)
         real(dp), intent(in) :: first(3), second(3)
-        real(dp) :: product(3, 3)
-        integer :: i, j
+        real(dp)             :: product(3, 3)
+        integer              :: i, j
 
         do j = 1, 3
             do i = 1, 3

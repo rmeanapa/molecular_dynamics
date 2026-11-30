@@ -1,5 +1,5 @@
 module md_barostat_module
-    use md_kinds, only: dp
+    use md_kinds,         only: dp
     use md_random_module, only: md_random_stream
     use md_system_module, only: md_observables, md_system
     implicit none
@@ -8,26 +8,26 @@ module md_barostat_module
     public :: md_barostat_statistics, md_monte_carlo_barostat
 
     type :: md_barostat_statistics
-        integer :: attempted_moves = 0
-        integer :: accepted_moves = 0
+        integer  :: attempted_moves     = 0
+        integer  :: accepted_moves      = 0
         real(dp) :: acceptance_fraction = 0.0_dp
     end type md_barostat_statistics
 
     type :: md_monte_carlo_barostat
         private
-        real(dp) :: target_temperature = 0.0_dp
-        real(dp) :: target_pressure = 0.0_dp
-        real(dp) :: maximum_log_volume_change = 0.0_dp
-        integer :: move_interval = 0
-        integer :: attempts = 0
-        integer :: acceptances = 0
+        real(dp)               :: target_temperature        = 0.0_dp
+        real(dp)               :: target_pressure           = 0.0_dp
+        real(dp)               :: maximum_log_volume_change = 0.0_dp
+        integer                :: move_interval             = 0
+        integer                :: attempts                  = 0
+        integer                :: acceptances               = 0
         type(md_random_stream) :: random
-        logical :: is_constructed = .false.
+        logical                :: is_constructed = .false.
     contains
-        procedure :: new => monte_carlo_barostat_new
-        procedure :: step => monte_carlo_barostat_step
+        procedure :: new        => monte_carlo_barostat_new
+        procedure :: step       => monte_carlo_barostat_step
         procedure :: statistics => monte_carlo_barostat_statistics
-        procedure :: kill => monte_carlo_barostat_kill
+        procedure :: kill       => monte_carlo_barostat_kill
         final :: monte_carlo_barostat_finalize
     end type md_monte_carlo_barostat
 
@@ -36,9 +36,9 @@ contains
     subroutine monte_carlo_barostat_new(self, temperature, pressure, &
             maximum_log_volume_change, interval, seed)
         class(md_monte_carlo_barostat), intent(inout) :: self
-        real(dp), intent(in)                           :: temperature, pressure
-        real(dp), intent(in)                           :: maximum_log_volume_change
-        integer, intent(in)                            :: interval, seed
+        real(dp),                       intent(in)    :: temperature, pressure
+        real(dp),                       intent(in)    :: maximum_log_volume_change
+        integer,                        intent(in)    :: interval, seed
 
         call self%kill()
         if (temperature <= 0.0_dp) error stop 'barostat temperature must be positive'
@@ -56,15 +56,15 @@ contains
 
     subroutine monte_carlo_barostat_step(self, system, dynamics_step, attempted, accepted)
         class(md_monte_carlo_barostat), intent(inout) :: self
-        type(md_system), intent(inout)                 :: system
-        integer, intent(in)                            :: dynamics_step
-        logical, intent(out)                           :: attempted, accepted
-        type(md_observables) :: old_values, new_values
-        real(dp), allocatable :: old_positions(:,:), forces(:,:)
-        real(dp) :: old_vectors(3, 3), logarithmic_change, scale
-        real(dp) :: beta, pressure_internal, log_acceptance
-        logical :: applied
-        integer :: n
+        type(md_system),                intent(inout) :: system
+        integer,                        intent(in)    :: dynamics_step
+        logical,                        intent(out)   :: attempted, accepted
+        type(md_observables)                          :: old_values, new_values
+        real(dp), allocatable                         :: old_positions(:,:), forces(:,:)
+        real(dp)                                      :: old_vectors(3, 3), logarithmic_change, scale
+        real(dp)                                      :: beta, pressure_internal, log_acceptance
+        logical                                       :: applied
+        integer                                       :: n
 
         if (.not. self%is_constructed) error stop 'barostat is not constructed'
         if (dynamics_step < 1) error stop 'barostat dynamics step must be positive'
@@ -105,7 +105,7 @@ contains
 
     function monte_carlo_barostat_statistics(self) result(values)
         class(md_monte_carlo_barostat), intent(in) :: self
-        type(md_barostat_statistics) :: values
+        type(md_barostat_statistics)               :: values
 
         if (.not. self%is_constructed) error stop 'barostat is not constructed'
         values%attempted_moves = self%attempts

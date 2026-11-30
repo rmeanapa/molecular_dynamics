@@ -25,7 +25,7 @@ contains
 
     function fft_backend_name(shape) result(name)
         integer, intent(in) :: shape(3)
-        character(len=32) :: name
+        character(len=32)   :: name
 
         if (is_power_of_two(shape(1)) .and. is_power_of_two(shape(2)) .and. &
                 is_power_of_two(shape(3))) then
@@ -38,8 +38,8 @@ contains
     subroutine transform_3d(input, output, inverse)
         complex(dp), intent(in)  :: input(:,:,:)
         complex(dp), intent(out) :: output(:,:,:)
-        logical, intent(in)      :: inverse
-        integer :: i, j
+        logical,     intent(in)  :: inverse
+        integer                  :: i, j
 
         if (any(shape(input) /= shape(output))) error stop 'FFT input and output shapes differ'
         if (any(shape(input) < 1)) error stop 'FFT dimensions must be positive'
@@ -70,9 +70,9 @@ contains
 
     subroutine transform_axis_one(values, second, third, inverse)
         complex(dp), intent(inout) :: values(:,:,:)
-        integer, intent(in)        :: second, third
-        logical, intent(in)        :: inverse
-        complex(dp) :: line(size(values, 1))
+        integer,     intent(in)    :: second, third
+        logical,     intent(in)    :: inverse
+        complex(dp)                :: line(size(values, 1))
 
         line = values(:, second, third)
         call transform_line(line, inverse)
@@ -81,9 +81,9 @@ contains
 
     subroutine transform_axis_two(values, first, third, inverse)
         complex(dp), intent(inout) :: values(:,:,:)
-        integer, intent(in)        :: first, third
-        logical, intent(in)        :: inverse
-        complex(dp) :: line(size(values, 2))
+        integer,     intent(in)    :: first, third
+        logical,     intent(in)    :: inverse
+        complex(dp)                :: line(size(values, 2))
 
         line = values(first, :, third)
         call transform_line(line, inverse)
@@ -92,9 +92,9 @@ contains
 
     subroutine transform_axis_three(values, first, second, inverse)
         complex(dp), intent(inout) :: values(:,:,:)
-        integer, intent(in)        :: first, second
-        logical, intent(in)        :: inverse
-        complex(dp) :: line(size(values, 3))
+        integer,     intent(in)    :: first, second
+        logical,     intent(in)    :: inverse
+        complex(dp)                :: line(size(values, 3))
 
         line = values(first, second, :)
         call transform_line(line, inverse)
@@ -103,7 +103,7 @@ contains
 
     subroutine transform_line(values, inverse)
         complex(dp), intent(inout) :: values(:)
-        logical, intent(in)        :: inverse
+        logical,     intent(in)    :: inverse
 
         if (is_power_of_two(size(values))) then
             call radix2_transform(values, inverse)
@@ -114,10 +114,10 @@ contains
 
     subroutine radix2_transform(values, inverse)
         complex(dp), intent(inout) :: values(:)
-        logical, intent(in)        :: inverse
-        complex(dp) :: temporary, twiddle, twiddle_step, even_value, odd_value
-        real(dp) :: angle
-        integer :: i, j, block, half, offset, n, bit
+        logical,     intent(in)    :: inverse
+        complex(dp)                :: temporary, twiddle, twiddle_step, even_value, odd_value
+        real(dp)                   :: angle
+        integer                    :: i, j, block, half, offset, n, bit
 
         n = size(values)
         j = 1
@@ -158,11 +158,11 @@ contains
 
     subroutine reference_transform(values, inverse)
         complex(dp), intent(inout) :: values(:)
-        logical, intent(in)        :: inverse
-        complex(dp), allocatable :: transformed(:)
-        complex(dp) :: phase_factor
-        real(dp) :: phase, direction
-        integer :: mode, node, n
+        logical,     intent(in)    :: inverse
+        complex(dp), allocatable   :: transformed(:)
+        complex(dp)                :: phase_factor
+        real(dp)                   :: phase, direction
+        integer                    :: mode, node, n
 
         n = size(values)
         allocate(transformed(n))
@@ -182,7 +182,7 @@ contains
 
     pure logical function is_power_of_two(value)
         integer, intent(in) :: value
-        integer :: remaining
+        integer             :: remaining
 
         if (value < 1) then
             is_power_of_two = .false.
